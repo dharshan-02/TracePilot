@@ -14,7 +14,7 @@ Use Node 22.13+ on the 22.x line, or Node 24+, npm, and a real MongoDB server. T
 4. Run `npm run build`, then `npm start`. Open [TracePilot on port 4000](http://127.0.0.1:4000).
 5. For development, stop the production server and run `npm run dev`. Open [Vite on port 5173](http://127.0.0.1:5173). Vite proxies the API to port 4000.
 
-Run one API process per database. Use a dedicated database named in the URI. The server binds to IPv4 loopback and serves the compiled SPA and API from the same origin. This assessment build is a single-user local application. Public hosting requires authentication, ownership checks and a different deployment boundary.
+Run one API process per database. Use a dedicated database named in the URI. The server binds to IPv4 loopback and serves the compiled SPA and API from the same origin. For the Vercel frontend and Render API, use the authenticated hosted mode documented in the [deployment guide](docs/DEPLOYMENT.md).
 
 ## Five-minute demonstration
 

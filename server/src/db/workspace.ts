@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { snapshotView } from './views.js'
+import { owned, expiry, scope } from '../auth/scope.js'
 import { limits } from '../config.js'
 import { indexFiles } from '../analysis/indexer.js'
 import { analyze } from '../analysis/report.js'
@@ -28,10 +29,11 @@ export async function clearChildren(id: mongoose.Types.ObjectId) {
   ])
   await Snapshot.deleteMany({ repositoryId: id })
 }
-export async function recoverInterrupted() {
+export async function recoverInterrupted(hosted = false) {
   // One server owns this local workspace. Interrupted imports stay visible for retry.
-  await Repo.updateMany({ status: 'indexing' }, { $set: { status: 'failed' } })
-  for (const repo of await Repo.find({ status: 'deleting' })) {
+  const stale = hosted ? { updatedAt: { $lt: new Date(Date.now() - 5 * 60000) } } : {}
+  await Repo.updateMany({ ...stale, status: 'indexing' }, { $set: { status: 'failed' } })
+  for (const repo of await Repo.find({ ...stale, status: 'deleting' })) {
     await clearChildren(repo._id)
     await repo.deleteOne()
   }
@@ -41,8 +43,8 @@ export async function storeRepository(
   provider: 'demo' | 'github',
   getRevisions: () => Promise<Revision[]>,
 ) {
-  return exclusive(slug, async () => {
-    let repo = await Repo.findOne({ slug })
+  return exclusive((owned().owner ?? 'local') + ':' + slug, async () => {
+    let repo = await Repo.findOne({ ...owned(), slug })
     if (repo?.status === 'ready') {
       if (provider === 'demo') return repo
       throw new Problem(
@@ -53,8 +55,21 @@ export async function storeRepository(
     }
     if (repo && repo.status !== 'failed')
       throw new Problem(409, 'BUSY', 'Repository is busy. Retry shortly.')
+    if (!repo && scope.getStore() && (await Repo.countDocuments(owned())) >= 3)
+      throw new Problem(
+        409,
+        'WORKSPACE_LIMIT',
+        'This workspace can hold three repositories. Remove one to continue.',
+      )
     if (!repo)
-      repo = await Repo.create({ slug, provider, name: slug.split('/').at(-1), status: 'indexing' })
+      repo = await Repo.create({
+        ...owned(),
+        ...expiry(),
+        slug,
+        provider,
+        name: slug.split('/').at(-1),
+        status: 'indexing',
+      })
     else {
       repo.status = 'indexing'
       await repo.save()
@@ -72,6 +87,7 @@ export async function storeRepository(
           repositoryId: repo._id,
           ref: rev.ref,
           revision: rev.revision,
+          ...expiry(),
           order,
           skipped: rev.skipped,
           fileCount: index.files.length,
@@ -79,8 +95,12 @@ export async function storeRepository(
           unresolved,
           parseErrors,
         })
-        await File.insertMany(index.files.map((file) => ({ ...file, snapshotId: snap._id })))
-        await Dependency.insertMany(index.edges.map((edge) => ({ ...edge, snapshotId: snap._id })))
+        await File.insertMany(
+          index.files.map((file) => ({ ...file, ...expiry(), snapshotId: snap._id })),
+        )
+        await Dependency.insertMany(
+          index.edges.map((edge) => ({ ...edge, ...expiry(), snapshotId: snap._id })),
+        )
       }
       repo.status = 'ready'
       repo.sourceCount = revisions.at(-1)!.files.length
@@ -96,7 +116,7 @@ export async function storeRepository(
   })
 }
 export async function readyRepo(id: string | mongoose.Types.ObjectId) {
-  const repo = required(await Repo.findById(id).exec(), 'Repository')
+  const repo = required(await Repo.findOne({ _id: id, ...owned() }).exec(), 'Repository')
   if (repo.status !== 'ready')
     throw new Problem(
       409,
@@ -106,8 +126,8 @@ export async function readyRepo(id: string | mongoose.Types.ObjectId) {
   return repo
 }
 export async function deleteRepository(id: string) {
-  const repo = required(await Repo.findById(id).exec(), 'Repository')
-  return exclusive(repo.slug, async () => {
+  const repo = required(await Repo.findOne({ _id: id, ...owned() }).exec(), 'Repository')
+  return exclusive((owned().owner ?? 'local') + ':' + repo.slug, async () => {
     repo.status = 'deleting'
     await repo.save()
     await clearChildren(repo._id)
@@ -143,7 +163,7 @@ export async function createReport(
   title?: string,
 ) {
   const repo = await readyRepo(repoId)
-  return exclusive(repo.slug, async () => {
+  return exclusive((owned().owner ?? 'local') + ':' + repo.slug, async () => {
     await readyRepo(repoId)
     const snaps = await Snapshot.find({ repositoryId: repoId, _id: { $in: [baseId, targetId] } })
     if (snaps.length !== 2)
@@ -154,11 +174,19 @@ export async function createReport(
       )
     const base = snaps.find((s) => String(s._id) === baseId)!,
       target = snaps.find((s) => String(s._id) === targetId)!
+    if (scope.getStore() && (await Analysis.countDocuments(owned())) >= 20)
+      throw new Problem(
+        409,
+        'WORKSPACE_LIMIT',
+        'Remove a saved report before creating another (limit 20).',
+      )
     const [a, b] = await Promise.all([readIndex(baseId), readIndex(targetId)])
     const result = analyze(a, b)
     if (mongoose.mongo.BSON.calculateObjectSize(result) > limits.reportBytes)
       throw new Problem(422, 'REPORT_LIMIT', 'Result exceeds the saved report size limit.')
     return Analysis.create({
+      ...owned(),
+      ...expiry(),
       repositoryId: repo._id,
       repository: repo.slug,
       baselineSnapshotId: base._id,
@@ -173,7 +201,7 @@ export async function createReport(
   })
 }
 export async function getReport(id: string) {
-  const report = required(await Analysis.findById(id).lean(), 'Report')
+  const report = required(await Analysis.findOne({ _id: id, ...owned() }).lean(), 'Report')
   await readyRepo(report.repositoryId)
   if (!report.baseRevision || !report.targetRevision) {
     const snapshots = await Snapshot.find(

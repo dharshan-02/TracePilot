@@ -3,11 +3,15 @@ import type { FileRecord, Edge } from '../analysis/indexer.js'
 import type { analyze } from '../analysis/report.js'
 const opts = { versionKey: false, timestamps: true } as const
 const id = { type: Schema.Types.ObjectId, required: true, index: true } as const
+const owner = { type: String, default: null, index: true }
+const expiresAt = { type: Date, expires: 0 }
 const short = { type: String, required: true, maxlength: 512 } as const
 const repoSchema = new Schema(
   {
     name: short,
-    slug: { ...short, unique: true },
+    slug: short,
+    owner,
+    expiresAt,
     provider: { type: String, enum: ['github', 'demo'], required: true },
     status: { type: String, enum: ['indexing', 'ready', 'failed', 'deleting'], required: true },
     sourceCount: { type: Number, default: 0 },
@@ -16,10 +20,12 @@ const repoSchema = new Schema(
   },
   opts,
 )
+repoSchema.index({ owner: 1, slug: 1 }, { unique: true })
 export const Repo = model('Repository', repoSchema)
 const snapSchema = new Schema(
   {
     repositoryId: id,
+    expiresAt,
     ref: short,
     revision: short,
     fileCount: { type: Number, required: true },
@@ -34,10 +40,11 @@ const snapSchema = new Schema(
 )
 snapSchema.index({ repositoryId: 1, revision: 1 }, { unique: true })
 export const Snapshot = model('Snapshot', snapSchema)
-type StoredFile = FileRecord & { snapshotId: mongoose.Types.ObjectId }
+type StoredFile = FileRecord & { expiresAt?: Date; snapshotId: mongoose.Types.ObjectId }
 const fileSchema = new Schema<StoredFile>(
   {
     snapshotId: id,
+    expiresAt,
     path: short,
     hash: short,
     bytes: Number,
@@ -53,8 +60,8 @@ const fileSchema = new Schema<StoredFile>(
 fileSchema.index({ snapshotId: 1, path: 1 }, { unique: true })
 export const File = model('SourceFile', fileSchema)
 const evidence = new Schema({ line: Number, specifier: String, kind: String }, { _id: false })
-const edgeSchema = new Schema<Edge & { snapshotId: mongoose.Types.ObjectId }>(
-  { snapshotId: id, from: short, to: short, evidence: [evidence] },
+const edgeSchema = new Schema<Edge & { expiresAt?: Date; snapshotId: mongoose.Types.ObjectId }>(
+  { expiresAt, snapshotId: id, from: short, to: short, evidence: [evidence] },
   opts,
 )
 edgeSchema.index({ snapshotId: 1, from: 1, to: 1 }, { unique: true })
@@ -62,6 +69,8 @@ edgeSchema.index({ snapshotId: 1, to: 1 })
 export const Dependency = model('Dependency', edgeSchema)
 export type Report = ReturnType<typeof analyze>
 interface Saved {
+  owner?: string | null
+  expiresAt?: Date
   repositoryId: mongoose.Types.ObjectId
   baselineSnapshotId: mongoose.Types.ObjectId
   targetSnapshotId: mongoose.Types.ObjectId
@@ -77,6 +86,8 @@ interface Saved {
 const analysisSchema = new Schema<Saved>(
   {
     repositoryId: id,
+    owner,
+    expiresAt,
     baselineSnapshotId: id,
     targetSnapshotId: id,
     title: short,

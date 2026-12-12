@@ -47,3 +47,7 @@ For analysis, copy two different IDs from the selected repository's snapshots en
 Successful JSON responses wrap the endpoint payload in `{"success":true,"data":...}`. For example, the demo's `data.result.metrics` is `{"changed":1,"direct":1,"indirect":2,"tests":2}` for Baseline → Session expiry. Direct and indirect counts in this summary refer to unchanged production files.
 
 Errors use `{"success":false,"error":{"code":"...","message":"...","requestId":"..."}}`. Field validation may include a `details` array with field and message. The request ID also appears in the response headers. Invalid IDs/bodies/pairs return 400. Local access violations return 403, missing resources 404, duplicates/busy states 409, large API bodies 413, unsupported source/diff bounds 422, rate limits 429, upstream failures 502, and DB disconnection 503. Unexpected failures return a sanitized 500.
+
+## Hosted sessions
+
+GET /api/v1/auth/me returns the mode and current user. POST /api/v1/auth/guest opens a two-hour private session. POST /api/v1/auth/register and /api/v1/auth/login accept email and password. POST /api/v1/auth/logout destroys the session. Hosted writes require the configured HTTPS origin and X-TracePilot-Client header. The other API routes use the session workspace.

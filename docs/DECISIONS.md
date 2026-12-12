@@ -1,6 +1,6 @@
 # Engineering decisions
 
-- **Local deployment.** The assessment permits a single-user workstation. Loopback binding, Host checks, a custom write header and browser origin validation keep that boundary explicit. Multiple users or Internet hosting require sessions, per-owner queries, CSRF controls and tenancy tests.
+- **Local deployment.** The assessment permits a single-user workstation. Loopback binding, Host checks, a custom write header and browser origin validation keep that boundary explicit. The hosted edition adds sessions, per-owner queries, origin checks and tenancy tests. See [deployment](DEPLOYMENT.md).
 - **Modular monolith.** Bounded synchronous work fits one Node API. Keeping pure engine functions independent allows fast tests without databases or HTTP. The GitHub adapter is the only network dependency in analysis input.
 - **Source storage.** Dedicated indexed file/edge collections avoid the MongoDB document limit for whole snapshots. Compact reports embed bounded immutable result arrays. Two MiB of measured BSON leaves headroom for document metadata. Diff text is generated from immutable files on demand.
 - **Single writer per slug.** Status transitions, unique indexes and compensating cleanup work on a standalone MongoDB service and on Atlas. The design assumes one API process per database. Horizontal replicas would require database-coordinated leases or transactions and an import worker.

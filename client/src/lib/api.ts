@@ -12,8 +12,10 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
       body: body ? JSON.stringify(body) : undefined,
     })
   } catch {
-    throw new Error('The local API could not be reached. Check the server and try again.')
+    throw new Error('The API could not be reached. Check the server and try again.')
   }
+  if (res.status === 401 && !path.startsWith('/auth/'))
+    window.dispatchEvent(new Event('tracepilot:expired'))
   if (res.status === 204) return undefined as T
   const json = await res.json().catch(() => null)
   if (!res.ok || !json?.success) {

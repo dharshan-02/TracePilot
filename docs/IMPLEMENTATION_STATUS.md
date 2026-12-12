@@ -32,3 +32,7 @@ A fresh export of the tracked project passed npm ci, production build and a real
 ## Public repository handoff
 
 Repeated the unit, real MongoDB integration and desktop/mobile browser suites before publication. All 34 tests passed. The production build, lint, typecheck, live public import and process-restart probe also passed. Audited the files and history for private environment files and database credentials. [Submission repository](https://github.com/dharshan-02/TracePilot).
+
+## Hosted edition
+
+Implemented private account and expiring guest sessions, resource ownership, hosted API configuration, Render blueprint and Vercel proxy configuration. Provider deployment and public URL verification are pending.

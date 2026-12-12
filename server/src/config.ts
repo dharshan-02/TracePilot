@@ -26,3 +26,16 @@ export const importLimits = {
   totalBytes: configuredLimit('GITHUB_MAX_REVISION_BYTES', limits.totalBytes),
   perMinute: configuredLimit('GITHUB_IMPORTS_PER_MINUTE', 8),
 }
+
+export type Hosting = { origin: string; secret: string }
+export function hostingConfig(): Hosting | undefined {
+  if (process.env.TRACEPILOT_MODE !== 'hosted') {
+    if (process.env.RENDER === 'true') throw Error('Render requires hosted mode.')
+    return undefined
+  }
+  const origin = process.env.PUBLIC_APP_ORIGIN ?? '',
+    secret = process.env.SESSION_SECRET ?? ''
+  if (!/^https:\/\/[\w.-]+$/.test(origin) || secret.length < 32 || !process.env.MONGODB_URI)
+    throw Error('Incomplete hosted configuration.')
+  return { origin, secret }
+}

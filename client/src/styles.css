@@ -1335,3 +1335,29 @@ footer span {
     visibility: visible;
   }
 }
+
+.access {
+  max-width: 560px;
+  margin: 5vh auto;
+}
+.access .panel {
+  padding: 28px;
+}
+.access h1 {
+  font-size: 26px;
+  letter-spacing: -0.7px;
+}
+.access h2 {
+  font-size: 18px;
+}
+.access hr {
+  border: 0;
+  border-top: 1px solid #363c48;
+  margin: 25px 0;
+}
+.access form label {
+  margin-bottom: 12px;
+}
+.access .topbar {
+  flex-wrap: wrap;
+}

@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: tracepilot-api-dharshan-02
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build -w server
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NODE_ENV
+        value: production
+      - key: TRACEPILOT_MODE
+        value: hosted
+      - key: MONGODB_URI
+        sync: false
+      - key: PUBLIC_APP_ORIGIN
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: GITHUB_MAX_FILES
+        value: '100'
+      - key: GITHUB_MAX_REVISION_BYTES
+        value: '1048576'
+      - key: GITHUB_IMPORTS_PER_MINUTE
+        value: '3'

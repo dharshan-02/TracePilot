@@ -1,6 +1,8 @@
 import express, { type ErrorRequestHandler, type Response } from 'express'
 import helmet from 'helmet'
-import { importLimits } from './config.js'
+import { publicAuth } from './auth/http.js'
+import { owned } from './auth/scope.js'
+import { importLimits, type Hosting } from './config.js'
 import { rateLimit } from 'express-rate-limit'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
@@ -31,9 +33,10 @@ const historyFields =
 function send(res: Response, data: unknown, status = 200) {
   res.status(status).json({ success: true, data })
 }
-export function makeApp() {
+export function makeApp(hosted?: Hosting) {
   const app = express()
   app.disable('x-powered-by')
+  if (hosted) app.set('trust proxy', 1)
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -45,7 +48,7 @@ export function makeApp() {
           'upgrade-insecure-requests': null,
         },
       },
-      strictTransportSecurity: false,
+      strictTransportSecurity: hosted ? { maxAge: 31536000 } : false,
     }),
   )
   app.use((req, res, next) => {
@@ -56,13 +59,20 @@ export function makeApp() {
       res.on('finish', () =>
         console.info(JSON.stringify({ requestId, method: req.method, status: res.statusCode })),
       )
-    if (!['localhost', '127.0.0.1', '[::1]'].includes(req.hostname))
+    if (hosted) {
+      res.setHeader('Cache-Control', 'private, no-store')
+      res.setHeader('Vercel-CDN-Cache-Control', 'no-store')
+    }
+    if (!hosted && !['localhost', '127.0.0.1', '[::1]'].includes(req.hostname))
       return next(new Problem(403, 'LOCAL_ONLY', 'Use a local workspace address.'))
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
       const origin = req.get('origin')
+      if (hosted && origin !== hosted.origin)
+        return next(new Problem(403, 'ORIGIN', 'Use the published TracePilot application.'))
       if (
         req.get('x-tracepilot-client') !== 'workspace' ||
-        (origin &&
+        (!hosted &&
+          origin &&
           !['http://' + req.get('host'), 'http://127.0.0.1:5173', 'http://localhost:5173'].includes(
             origin,
           ))
@@ -89,6 +99,8 @@ export function makeApp() {
         next(new Problem(429, 'RATE_LIMIT', 'Too many requests. Retry in a minute.')),
     }),
   )
+  if (hosted) api.use(publicAuth(hosted.secret))
+  else api.get('/auth/me', (_req, res) => send(res, { mode: 'local', user: null }))
   api.use((req, _res, next) => {
     if (mongoose.connection.readyState !== 1)
       throw new Problem(
@@ -117,12 +129,12 @@ export function makeApp() {
   api.get('/dashboard', async (_req, res) => {
     const [totals, reports, high, recent] = await Promise.all([
       Repo.aggregate([
-        { $match: { status: 'ready' } },
+        { $match: { ...owned(), status: 'ready' } },
         { $group: { _id: null, repositories: { $sum: 1 }, files: { $sum: '$sourceCount' } } },
       ]),
-      Analysis.countDocuments(),
-      Analysis.countDocuments({ 'result.risk.score': { $gte: 60 } }),
-      Analysis.find({}, historyFields).sort({ createdAt: -1 }).limit(5).lean(),
+      Analysis.countDocuments(owned()),
+      Analysis.countDocuments({ ...owned(), 'result.risk.score': { $gte: 60 } }),
+      Analysis.find(owned(), historyFields).sort({ createdAt: -1 }).limit(5).lean(),
     ])
     send(res, {
       repositories: totals[0]?.repositories ?? 0,
@@ -177,7 +189,7 @@ export function makeApp() {
   )
   api.get('/repositories', async (req, res) => {
     const { page, limit, q } = search.parse(req.query),
-      filter = q ? { slug: match(q) } : {}
+      filter = { ...owned(), ...(q ? { slug: match(q) } : {}) }
     const [items, total] = await Promise.all([
       Repo.find(filter)
         .sort({ createdAt: -1, _id: -1 })
@@ -191,7 +203,14 @@ export function makeApp() {
   api.get('/repositories/:repoId', async (req, res) =>
     send(
       res,
-      repositoryView(required(await Repo.findById(req.params.repoId).lean().exec(), 'Repository')),
+      repositoryView(
+        required(
+          await Repo.findOne({ _id: req.params.repoId, ...owned() })
+            .lean()
+            .exec(),
+          'Repository',
+        ),
+      ),
     ),
   )
   api.delete('/repositories/:repoId', async (req, res) => {
@@ -267,6 +286,7 @@ export function makeApp() {
       .strict()
       .parse(req.query)
     const filter = {
+      ...owned(),
       ...(repositoryId ? { repositoryId } : {}),
       ...(q ? { $or: [{ title: match(q) }, { repository: match(q) }] } : {}),
     }
@@ -290,7 +310,10 @@ export function makeApp() {
     send(res, await workspace.reportDiff(req.params.analysisId, singleFile.parse(req.query).path)),
   )
   api.delete('/analyses/:analysisId', async (req, res) => {
-    required(await Analysis.findByIdAndDelete(req.params.analysisId), 'Analysis')
+    required(
+      await Analysis.findOneAndDelete({ _id: req.params.analysisId, ...owned() }),
+      'Analysis',
+    )
     res.sendStatus(204)
   })
   app.use('/api/v1', api)

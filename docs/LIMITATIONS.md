@@ -8,4 +8,4 @@
 - Each ready GitHub repository contains two immutable revisions. Importing another pair under the same slug requires deleting the existing repository and its reports. The sample includes a baseline and two independent targets. A public repository with matching refs or no supported files is rejected.
 - Large graphs default to a bounded selected neighborhood of at most 80 nodes. The file list, change list and impact evidence preserve access to files outside the current canvas. Dense graphs and cycles can require zooming or list view.
 - A single local API process owns the database. The code supports standalone MongoDB without transactions. A process interruption can leave a failed import or pending deletion. Startup/retry completes the documented recovery sequence. Live progress is indeterminate during fetch/index.
-- No public authentication, team sharing, background jobs, history export or remote deployment is included.
+- Hosted mode supports private accounts and temporary guest workspaces. Team sharing, background job queues and history export remain outside scope. See [deployment](DEPLOYMENT.md).

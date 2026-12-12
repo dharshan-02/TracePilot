@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
+import { AccessGate } from './components/Access'
 import { TraceMark, Empty } from './components/ui'
 import { Overview } from './features/Overview'
 import { Repositories, RepositoryDetail } from './features/Repositories'
@@ -37,7 +38,7 @@ const pages = [
   { path: '/analysis', name: 'Change analysis', icon: GitCompareArrows },
   { path: '/history', name: 'History', icon: HistoryIcon },
 ]
-function Shell() {
+function Shell({ name, logout }: { name?: string; logout?: () => void }) {
   const { pathname } = useLocation(),
     [open, setOpen] = useState(false)
   const active = pathname.startsWith('/reports')
@@ -84,8 +85,8 @@ function Shell() {
             <SquareTerminal size={18} />
           </span>
           <span>
-            <strong>Local workspace</strong>
-            <small>Engineering</small>
+            <strong>{name ? 'Private workspace' : 'Local workspace'}</strong>
+            <small>{name ? 'Hosted on Render' : 'Engineering'}</small>
           </span>
           <Monitor size={14} />
         </div>
@@ -114,7 +115,7 @@ function Shell() {
           </span>
           <span>
             <strong>TracePilot</strong>
-            <small>Local edition · v1.0</small>
+            <small>{name ? 'Hosted edition' : 'Local edition'} · v1.0</small>
           </span>
         </div>
       </aside>
@@ -141,6 +142,11 @@ function Shell() {
                 ? 'Database online'
                 : 'Database offline'}
           </span>
+          {logout && (
+            <button className="compact" onClick={logout}>
+              Sign out
+            </button>
+          )}
         </header>
         <main id="main">
           <Suspense fallback={<p role="status">Loading view…</p>}>
@@ -170,7 +176,7 @@ function Shell() {
           </span>
           <span>
             <Database size={12} />
-            Local single-user mode
+            {name ? 'Private workspace' : 'Local single-user mode'}
           </span>
         </footer>
       </div>
@@ -202,7 +208,7 @@ createRoot(document.getElementById('root')!).render(
     <Boundary>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          <Shell />
+          <AccessGate>{(name, logout) => <Shell name={name} logout={logout} />}</AccessGate>
         </BrowserRouter>
       </QueryClientProvider>
     </Boundary>

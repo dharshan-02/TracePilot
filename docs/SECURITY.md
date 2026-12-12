@@ -19,4 +19,4 @@ The API allows 600 requests per minute per client, with up to eight import attem
 
 Source text remains in MongoDB until repository deletion. Import only public repositories you have permission to store and inspect. Their original licenses and notices continue to apply. The app does not redistribute imported source as fixtures. Direct database administrators and other programs running as the same local user are inside the trust boundary.
 
-Public writable deployment requires an authentication and tenancy design before exposing the service. Avoid tunneling this local API, binding Vite to the LAN, or configuring a public reverse proxy. Automated tests use separate randomly named database namespaces with guarded cleanup.
+Hosted mode adds Mongo-backed sessions, server-derived owner filters, exact origin checks and expiring demo workspaces. See [deployment](DEPLOYMENT.md). Avoid tunneling this local API, binding Vite to the LAN, or configuring a public reverse proxy. Automated tests use separate randomly named database namespaces with guarded cleanup.
