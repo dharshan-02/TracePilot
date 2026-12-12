@@ -88,21 +88,26 @@ npm run build
 npx playwright install chromium
 npm run test:e2e
 node tests/verify-runtime.mjs
+node tests/verify-traversal.mjs
 ```
 
 Integration, browser and restart tests use a running MongoDB instance on loopback with generated test database names. Set `TEST_MONGODB_URI` to another dedicated test server if needed. Playwright can use installed Microsoft Edge with `PLAYWRIGHT_CHANNEL=msedge`. Run `node tests/verify-runtime.mjs --github --pr-ui` to exercise public refs and the browser PR flow against GitHub, or `--pr` for the PR API alone.
 
-The verified run passed 35 unit tests, 8 real MongoDB integration tests and 21 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
+The verified run passed 36 unit tests, 8 real MongoDB integration tests and 21 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
 
 ## AI development experience
 
-I used [Frigga Code0 for VS Code](https://marketplace.visualstudio.com/items?itemName=frigga.code0) to investigate the implementation and plan regression checks. I used its bundled indexer locally to follow symbols and imports in the committed source. Codex assisted with implementation, test changes and documentation. The checkout fixture, trace mark and interface were created for this assessment.
+I used [Frigga Code0 for VS Code](https://marketplace.visualstudio.com/items?itemName=frigga.code0) to locate code with its local indexer, review the [Git history](docs/TESTING.md#codezero-git-tree-in-vs-code) and discuss four testing questions in CodeZero Chat. The interactive reviews used free models through OpenRouter. I supplied short examples from the public project and checked the answers against the implementation. Codex assisted with implementation, tests and documentation.
 
-| Development task | How Code0 helped | Independent verification and outcome |
+**[View all four chat screenshots and verification notes](docs/CODE0.md)**
+
+| Development task | How Code0 helped | What I verified |
 |---|---|---|
-| Check change-impact traversal | Located `reverseGraph` and `traverse` and followed the import from the report builder to the traversal code. | Added a check that reordering and duplicating the starting files preserves the visited paths. The cyclic graph still produces the same two-hop explanation. |
-| Debug GitHub login after the domain change | Matched the React sign-in call to the Express authorization and callback routes. | Checked the full API prefix and origin rule in source, then tested the live callback. Added assertions for the exact redirect URL and rejection of a foreign origin. |
-| Validate report deletion | Located the `Analysis` model and the repository cleanup functions. Code0 inferred an incorrect plural collection name. | Checked Mongoose's runtime mapping to `analyses` and added database assertions. Deleting one report preserves all three snapshots, 30 source records and 24 dependency records in the sample. |
-| Review the GitHub import UI | Traced the shared import form to the repository, branch and pull request pickers and located the catalog handler. | Checked the public-field filters, branch validation and inaccessible PR cases in the catalog tests. A live browser check also reopened an imported public PR and downloaded its report. |
+| [PR picker pagination](docs/CODE0.md#1-pull-request-pagination) | Identified how filtering an entire page could hide later public PRs. A follow-up corrected the assumed response shape. | Added a [two-page regression test](server/tests/unit/catalog.test.ts). Page one can have no visible items and still offer Next. Page two returns PR #21. |
+| [Dependency traversal](docs/CODE0.md#2-dependency-traversal) | Predicted the winning seed and distance when two changes reach a file through a cycle. | The [engine test](server/tests/unit/engine.test.ts) confirms the tie-break. A separate [Floyd–Warshall check](tests/verify-traversal.mjs) passed all 3,584 small graph and seed combinations. |
+| [MongoDB deletion](docs/CODE0.md#3-mongodb-deletion) | Suggested testing report deletion separately from deleting an entire repository. | [Database tests](server/tests/integration/workspace.test.ts) confirm one report can be removed while preserving 3 snapshots, 30 files and 24 dependencies. Repository deletion clears all five collections in the isolated fixture. |
+| [GitHub sign-in](docs/CODE0.md#4-github-sign-in) | Reviewed the origin and redirect settings after the public domain changed. | Checked the response codes against [hosted tests](server/tests/integration/hosted.test.ts). The callback uses HTTP 303. I rejected the suggested 302/200 expectation. |
 
-See [Code0 findings and test evidence](docs/TESTING.md#ai-tools) and the [GitHub Actions runs](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml).
+[![CodeZero Chat discussion of filtered PR pages and the corrected test assertions](docs/images/code0-pagination.png)](docs/CODE0.md#1-pull-request-pagination)
+
+[Local indexing evidence](docs/TESTING.md#local-code0-review-evidence) · [GitHub Actions](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml)
