@@ -13,7 +13,7 @@
 | Maintainability and conventions | Typed npm workspaces, modular analysis/service/provider separation, public view builders, lockfile, ESLint and Prettier | Locked install, lint, typecheck and production build passed |
 | Testing and debugging | Built-in Node test runner, Supertest, Playwright and separate process-restart probe | 24 unit, 4 integration, 6 E2E passed. Debugging evidence in TESTING.md |
 | AI tool usage | Frigga Code0 2.3.0 in a VS Code host plus Codex implementation assistance | Command-level activity recorded in TESTING.md |
-| GitHub and documentation | Local Git repository, CI workflow, real screenshots, README, API/architecture/decision/security/limitations docs | Local verification completed. Remote publication and hosted CI pending owner submission. |
+| GitHub and documentation | Public GitHub repository, CI workflow, real screenshots, README, API/architecture/decision/security/limitations docs | Local verification completed. Review the [published source](https://github.com/dharshan-02/TracePilot) and [CI runs](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml). |
 | Independent understanding | WALKTHROUGH.md ties 14 interview questions to actual code and reproducible fixture arithmetic | Demonstrate import evidence, reverse path, review calculation and history reopening |
 
-The deliverable uses the specification's single-user local mode. Public writable deployment, team accounts and external repository publication are outside this delivery. See [verification](TESTING.md), [trade-offs](DECISIONS.md) and [limitations](LIMITATIONS.md).
+The deliverable uses the specification's single-user local mode. The repository is public. The application runs in a local workspace. See [verification](TESTING.md), [trade-offs](DECISIONS.md) and [limitations](LIMITATIONS.md).

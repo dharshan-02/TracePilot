@@ -9,7 +9,7 @@ Understand the impact before you ship. TracePilot helps a code reviewer trace a 
 Use Node 22.13+ on the 22.x line, or Node 24+, npm, and a real MongoDB server. The project was built and exercised on Windows with Node 26.14.0, npm 11.21.3, MongoDB 8.2 locally and MongoDB Atlas.
 
 1. Install the locked workspaces with `npm ci`.
-2. On a new checkout, copy `.env.example` to `.env` at the repository root. On this prepared workspace, the ignored local configuration already points to Atlas.
+2. Copy `.env.example` to `.env` at the repository root. The default configuration uses your local MongoDB service.
 3. Use the default URI with a running local MongoDB service or start the supplied database with `docker compose up -d mongo`. For Atlas, put a database-specific URI in `MONGODB_URI`, percent-encode password characters and permit your machine's IP in Atlas. Keep the URI server-side.
 4. Run `npm run build`, then `npm start`. Open [TracePilot on port 4000](http://127.0.0.1:4000).
 5. For development, stop the production server and run `npm run dev`. Open [Vite on port 5173](http://127.0.0.1:5173). Vite proxies the API to port 4000.
@@ -74,4 +74,4 @@ Integration, browser and restart tests use a running MongoDB instance on loopbac
 
 The verified run passed 24 unit tests, 4 real MongoDB integration tests and 6 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
 
-The checkout fixture, trace mark and interface were created for this assessment. Codex assisted with implementation, testing and documentation. The installed Frigga Code0 extension was used in VS Code during development. Exact activities are recorded in [development and verification notes](docs/TESTING.md). This workspace contains the local Git project and CI workflow. Remote publication and deployment are separate submission steps.
+The checkout fixture, trace mark and interface were created for this assessment. Codex assisted with implementation, testing and documentation. The installed Frigga Code0 extension was used in VS Code during development. Exact activities are recorded in [development and verification notes](docs/TESTING.md). The public repository includes a GitHub Actions workflow for independent verification. See the [CI runs](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml).

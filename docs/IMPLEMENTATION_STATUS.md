@@ -22,8 +22,13 @@ All four MERN layers are implemented. The local product includes both sample com
 - A public import from GitHub succeeded and produced a saved comparison. Restarting Express preserved an immutable report.
 - The Atlas-backed application was restarted and the same saved session-expiry report reopened. Direct database verification found 3 snapshots, 30 file records, 24 dependency records and 1 saved report for the fixture.
 - The running app is available on loopback port 4000. The credential is in the ignored root .env file.
-- Remaining external steps are owner-controlled GitHub publication and any employer-specific submission. Authentication for a public writable service and optional enhancements are outside this local build.
+- The owner handles employer-specific submission. Authentication for a public writable service and optional enhancements are outside this local build.
 
 See [actual commands and debugging evidence](TESTING.md), [assessment mapping](ASSESSMENT_CHECKLIST.md) and [interview walkthrough](WALKTHROUGH.md).
 
 A fresh export of the tracked project passed npm ci, production build and a real MongoDB process-restart check without the private local environment. Verified all 35 local documentation links.
+
+
+## Public repository handoff
+
+Repeated the unit, real MongoDB integration and desktop/mobile browser suites before publication. All 34 tests passed. The production build, lint, typecheck, live public import and process-restart probe also passed. Audited the files and history for private environment files and database credentials. [Submission repository](https://github.com/dharshan-02/TracePilot).

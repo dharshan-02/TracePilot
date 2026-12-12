@@ -26,7 +26,7 @@ On 12 December 2026, exported the staged Git tree into a fresh temporary directo
 
 Start a test MongoDB service and run the commands in the [README](../README.md). Integration tests override the database name on every connection. The restart probe uses port 4198. Playwright starts the compiled Express server on port 4197 and refuses to reuse an existing server. Build before running either. E2E teardown removes the suite's generated namespace. The test service can be configured with `TEST_MONGODB_URI`.
 
-For Windows with Edge installed, set `$env:PLAYWRIGHT_CHANNEL='msedge'` in PowerShell before `npm run test:e2e`. Otherwise install Playwright Chromium with `npx playwright install chromium`. The supplied GitHub Actions workflow uses Chromium and a MongoDB service container. Hosted CI has not been run.
+For Windows with Edge installed, set `$env:PLAYWRIGHT_CHANNEL='msedge'` in PowerShell before `npm run test:e2e`. Otherwise install Playwright Chromium with `npx playwright install chromium`. The supplied GitHub Actions workflow uses Chromium and a MongoDB service container. Results for published commits appear in [GitHub Actions](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml).
 
 ## Coverage
 
