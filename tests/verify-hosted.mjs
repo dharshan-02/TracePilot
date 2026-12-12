@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
 // Opt-in smoke test. Only interacts with temporary guest sessions created here.
-const origin = 'https://tracepilot-dharshan-02.vercel.app'
+const origin = 'https://tracepilot-ks.vercel.app'
 const home = await fetch(origin, { redirect: 'error' })
 assert.equal(home.status, 200)
 assert.match(home.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/)
@@ -42,7 +42,14 @@ function guestClient() {
 
 const a = guestClient()
 const b = guestClient()
-assert.equal((await a('GET', '/auth/me')).mode, 'hosted')
+const access = await a('GET', '/auth/me')
+assert.equal(access.mode, 'hosted')
+if (access.githubEnabled) {
+  const login = await a('POST', '/auth/github')
+  const redirect = new URL(login.url)
+  assert.equal(redirect.origin, 'https://github.com')
+  assert.equal(redirect.searchParams.get('redirect_uri'), origin + '/api/v1/auth/github/callback')
+}
 await a('GET', '/dashboard', 401)
 await a('POST', '/auth/guest', 403, {}, 'https://example.org')
 for (const session of [a, b]) await session('POST', '/auth/guest', 201)

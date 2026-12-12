@@ -1,6 +1,6 @@
 # TracePilot
 
-[**Open the live demo**](https://tracepilot-dharshan-02.vercel.app/) · [API health](https://tracepilot-api-dharshan-02.onrender.com/health) · [Deployment guide](docs/DEPLOYMENT.md)
+[**Open the live demo**](https://tracepilot-ks.vercel.app/) · [API health](https://tracepilot-api-dharshan-02.onrender.com/health) · [Deployment guide](docs/DEPLOYMENT.md)
 
 Choose **Try the demo → Start guided review**. A private two-hour workspace opens with three sample revisions. Start another demo whenever you like. Each session has its own reports, so download them before signing out or reaching the time limit. Select **Demo session** in the sidebar to check the expiry time or reduce motion. The free API may take a minute to wake up. Create an account only if you need persistent history or GitHub import.
 
