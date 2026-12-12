@@ -3,6 +3,7 @@ export interface Revision {
   ref: string
   revision: string
   files: Source[]
+  configs?: Source[]
   skipped: number
 }
 const baseline: Record<string, string> = {
@@ -18,7 +19,7 @@ const baseline: Record<string, string> = {
     'export const formatPrice = (cents: number) => (cents / 100).toFixed(2);\n',
   'src/services/catalog.ts':
     'import { formatPrice } from "../utils/format";\nexport const label = (price: number) => "$" + formatPrice(price);\n',
-  'src/routes/catalog.ts': 'export { label as catalogPrice } from "../services/catalog";\n',
+  'src/routes/catalog.ts': 'export { label as catalogPrice } from "@services/catalog";\n',
   'tests/session.test.ts':
     'import { sessionActive } from "../src/auth/session";\nimport assert from "node:assert/strict";\nassert.equal(sessionActive(30, 10), true);\n',
   'tests/account.test.ts':
@@ -31,6 +32,12 @@ function rev(ref: string, revision: string, changes: Record<string, string>): Re
     ref,
     revision,
     skipped: 0,
+    configs: [
+      {
+        path: 'tsconfig.json',
+        content: '{"compilerOptions":{"paths":{"@services/*":["./src/services/*"]}}}',
+      },
+    ],
     files: Object.entries({ ...baseline, ...changes }).map(([path, content]) => ({
       path,
       content,

@@ -38,6 +38,9 @@ function RevisionExplorer({ repo, snaps }: { repo: string; snaps: Snapshot[] }) 
           </select>
         </label>
         <code>{rev.revision.slice(0, 12)}</code>
+        {rev.aliasCount != null && (
+          <span className="sample">{rev.aliasCount} alias references</span>
+        )}
         <Link className="textlink" to={'/analysis?repo=' + repo}>
           Compare revisions →
         </Link>

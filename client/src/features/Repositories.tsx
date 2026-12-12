@@ -137,8 +137,12 @@ export function RepositoryDetail() {
                 <code>{snap.revision}</code>
                 <small>
                   {snap.fileCount} files · {snap.edgeCount} edges · {snap.skipped} excluded ·{' '}
-                  {snap.unresolved} unresolved · {snap.parseErrors} files with syntax errors
+                  {snap.aliasCount ?? '—'} aliases resolved · {snap.unresolved} unresolved ·{' '}
+                  {snap.parseErrors} files with syntax errors
                 </small>
+                {snap.configWarnings?.map((w) => (
+                  <small key={w}>{w}</small>
+                ))}
               </div>
               <Link className="textlink" to={'/explorer?repo=' + id + '&rev=' + snap._id}>
                 <Network size={14} />

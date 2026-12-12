@@ -1,3 +1,4 @@
+import { aliasResolver } from './aliases.js'
 import ts from 'typescript'
 import { createHash } from 'node:crypto'
 import { posix } from 'node:path'
@@ -6,6 +7,9 @@ import { Problem } from '../lib/errors.js'
 export const extensions = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']
 const excluded =
   /(^|\/)(?:node_modules|vendor|dist|build|coverage|\.git|\.next|\.env[^/]*|credentials?|secrets?|private[-_]key)(?:[./]|$)|(?:\.min|\.bundle|\.generated|\.d)\.[^.]+$/i
+export function configPath(path: string) {
+  return /^tsconfig(?:\.[\w-]+)*\.json$/.test(posix.basename(path)) && eligible(path + '.ts')
+}
 export function eligible(path: string) {
   return (
     path.length <= limits.path &&
@@ -17,13 +21,14 @@ export function eligible(path: string) {
   )
 }
 export const isTest = (path: string) =>
-  /(^|\/)(__tests__|tests?)(\/|$)|\.(test|spec)\.[^.]+$/i.test(path)
+  /(^|\/)(__tests__|tests?)(\/|$)|(^|[/.])(test(-d)?|spec)\.[^.]+$/i.test(path)
 export interface Source {
   path: string
   content: string
 }
 export interface FileRecord extends Source {
   hash: string
+  aliasHash?: string
   bytes: number
   isTest: boolean
   language: string
@@ -44,8 +49,12 @@ export interface Edge {
 export interface Index {
   files: FileRecord[]
   edges: Edge[]
+  aliasCount?: number
+  configWarnings?: string[]
 }
-export function indexFiles(sources: Source[]): Index {
+export function indexFiles(sources: Source[], configs: Source[] = []) {
+  const aliases = aliasResolver(configs)
+  let aliasCount = 0
   const paths = new Set(sources.map((s) => s.path))
   if (
     paths.size !== sources.length ||
@@ -73,18 +82,32 @@ export function indexFiles(sources: Source[]): Index {
     const warnings = diagnostics
       .slice(0, 8)
       .map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' '))
+    const bindings: string[] = []
+    const resolveAlias = aliases.forFile(path)
     let unresolved = 0
     function capture(node: ts.Node, specifier: string, kind: string) {
-      if (!/^\.{1,2}(\/|$)/.test(specifier)) return
-      const base = posix.join(posix.dirname(path), specifier)
-      const candidates = [
-        base,
-        ...extensions.map((ext) => base + ext),
-        ...extensions.map((ext) => posix.join(base, 'index' + ext)),
-      ]
-      if (base.endsWith('.js'))
-        candidates.push(base.slice(0, -3) + '.ts', base.slice(0, -3) + '.tsx')
-      const to = candidates.find((p) => paths.has(p))
+      const relative = /^\.{1,2}(\/|$)/.test(specifier)
+      const lookup = relative
+        ? { mapped: false, candidates: [posix.join(posix.dirname(path), specifier)] }
+        : resolveAlias(specifier)
+      let to: string | undefined
+      for (const base of lookup.candidates) {
+        const candidates = [
+          base,
+          ...extensions.map((ext) => base + ext),
+          ...extensions.map((ext) => posix.join(base, 'index' + ext)),
+        ]
+        if (base.endsWith('.js'))
+          candidates.push(base.slice(0, -3) + '.ts', base.slice(0, -3) + '.tsx')
+        to = candidates.find((p) => paths.has(p))
+        if (to) break
+      }
+      if (!relative && !to && !lookup.mapped) return
+      if (!relative && to) {
+        bindings.push(specifier, to)
+        aliasCount++
+        kind += lookup.mapped ? ' via paths' : ' via baseUrl'
+      }
       const line = tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1
       if (!to) {
         unresolved++
@@ -130,6 +153,9 @@ export function indexFiles(sources: Source[]): Index {
     return {
       path,
       content,
+      ...(bindings.length
+        ? { aliasHash: createHash('sha256').update(JSON.stringify(bindings)).digest('hex') }
+        : {}),
       hash: createHash('sha256').update(content).digest('hex'),
       bytes,
       isTest: isTest(path),
@@ -139,5 +165,10 @@ export function indexFiles(sources: Source[]): Index {
       warnings,
     }
   })
-  return { files: files.sort((a, b) => a.path.localeCompare(b.path)), edges: [...edges.values()] }
+  return {
+    files: files.sort((a, b) => a.path.localeCompare(b.path)),
+    edges: [...edges.values()],
+    aliasCount,
+    configWarnings: aliases.warnings,
+  }
 }

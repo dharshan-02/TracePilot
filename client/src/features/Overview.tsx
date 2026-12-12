@@ -17,6 +17,7 @@ import { useRead } from '../lib/api'
 import type { Dashboard, HistoryRow } from '../lib/types'
 import { Badge, date, Empty, Failure, Head, PanelTitle, Pending, RevPair } from '../components/ui'
 import { ImportButton, LoadDemo } from '../components/actions'
+import { TraceScene } from '../components/TraceScene'
 export function HistoryItems({ items }: { items: HistoryRow[] }) {
   return (
     <div>
@@ -36,55 +37,6 @@ export function HistoryItems({ items }: { items: HistoryRow[] }) {
         </Link>
       ))}
     </div>
-  )
-}
-function Blueprint() {
-  return (
-    <svg className="blueprint" viewBox="0 0 430 190" aria-hidden="true">
-      <defs>
-        <pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse">
-          <circle cx="2" cy="2" r="1" fill="#767190" opacity=".48" />
-        </pattern>
-        <linearGradient id="plate" x2="1" y2="1">
-          <stop stopColor="#463c70" />
-          <stop offset="1" stopColor="#211e35" />
-        </linearGradient>
-      </defs>
-      <rect width="430" height="190" fill="url(#dots)" />
-      <g fill="none" stroke="#686087" strokeWidth="1.2">
-        <path d="M-10 133h65l33-20h89M16 61h73l38 22h49M270 107h50l55 33h55M243 49h67l48-28h72M221 142l44 25h103" />
-      </g>
-      {[44, 24, 4].map((y, i) => (
-        <g transform={'translate(0 ' + y + ')'} key={y}>
-          <path
-            d="m142 67 78-44 78 44v9l-78 45-78-45z"
-            fill={i === 2 ? '#3e365c' : '#252235'}
-            stroke="#71698b"
-          />
-          <path
-            d="m142 67 78-44 78 44-78 45z"
-            fill="url(#plate)"
-            stroke={i === 2 ? '#c1afff' : '#82769d'}
-          />
-        </g>
-      ))}
-      <g stroke="#c2b2fc" fill="none" strokeWidth="2.5">
-        <path d="m188 74 23-13 21 4 23-14" />
-        <circle cx="188" cy="74" r="4" fill="#342d4e" />
-        <circle cx="255" cy="51" r="4" fill="#342d4e" />
-      </g>
-      <g fill="#bbacf0">
-        {[
-          [55, 133],
-          [89, 61],
-          [375, 140],
-          [358, 21],
-          [368, 167],
-        ].map(([x, y]) => (
-          <circle key={x} cx={x} cy={y} r="3" />
-        ))}
-      </g>
-    </svg>
   )
 }
 export function Overview() {
@@ -129,7 +81,7 @@ export function Overview() {
             )}
           </div>
         </div>
-        <Blueprint />
+        <TraceScene />
       </section>
       {(d.repositories > 0 || d.reports > 0) && (
         <section className="metrics">

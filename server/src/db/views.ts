@@ -30,6 +30,8 @@ export function snapshotView(row: SnapshotRow) {
     unresolved,
     parseErrors,
     parserVersion,
+    aliasCount: row.aliasCount,
+    configWarnings: row.configWarnings ?? [],
   }
 }
 interface ReportRow extends WithId {

@@ -1,7 +1,7 @@
 import { posix } from 'node:path'
 import { compare } from './compare.js'
 import { reverseGraph, traverse, unionEdges } from './impact.js'
-import { isTest, type Index } from './indexer.js'
+import type { Index } from './indexer.js'
 const critical = new Set([
   'auth',
   'authentication',
@@ -14,7 +14,7 @@ const stem = (p: string) =>
   posix
     .basename(p)
     .replace(/\.[^.]+$/, '')
-    .replace(/\.(test|spec)$/i, '')
+    .replace(/\.(test(-d)?|spec)$/i, '')
     .toLowerCase()
 export interface Recommendation {
   path: string
@@ -25,7 +25,10 @@ export interface Recommendation {
 }
 export function analyze(base: Index, target: Index) {
   const changes = compare(base.files, target.files)
-  const paths = [...new Set([...base.files, ...target.files].map((f) => f.path))]
+  // Keep historical snapshots consistent with the test labels stored at import time.
+  const labels = new Map([...base.files, ...target.files].map((f) => [f.path, f.isTest]))
+  const paths = [...labels.keys()]
+  const isTest = (path: string) => labels.get(path) === true
   const seeds = changes.map((c) => c.path),
     production = changes.filter((c) => !c.isTest)
   const reverse = reverseGraph(unionEdges(base.edges, target.edges))
@@ -117,6 +120,12 @@ export function analyze(base: Index, target: Index) {
   const unresolved = [...base.files, ...target.files].reduce((s, f) => s + f.unresolved, 0)
   const unavailable = invalid > 0 && changes.length > 0
   const warnings = [
+    ...new Set([...(base.configWarnings ?? []), ...(target.configWarnings ?? [])]),
+    ...(changes.some((c) => c.type === 'remapped')
+      ? [
+          'An unchanged file now resolves to different modules. Check both revisions in the import inspector.',
+        ]
+      : []),
     ...(invalid
       ? [
           invalid +
@@ -125,17 +134,15 @@ export function analyze(base: Index, target: Index) {
         ]
       : []),
     ...(unresolved
-      ? [
-          unresolved +
-            ' unresolved relative imports across both snapshots. Reach may be incomplete.',
-        ]
+      ? [unresolved + ' unresolved local imports across both snapshots. Reach may be incomplete.']
       : []),
   ]
   const score = unavailable
     ? null
     : Math.min(100, Math.max(0, Math.round(factors.reduce((s, f) => s + f.contribution, 0))))
   return {
-    engineVersion: 'file-graph-v1',
+    engineVersion: 'file-graph-v2',
+    aliases: { baseline: base.aliasCount ?? null, target: target.aliasCount ?? null },
     riskVersion: 'heuristic-v1',
     changes,
     impact,

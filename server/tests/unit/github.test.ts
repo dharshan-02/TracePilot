@@ -1,6 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { importGitHub, repositorySlug } from '../../src/github/provider.js'
+import {
+  importGitHub,
+  repositorySlug,
+  importPullRequest,
+  pullRequest,
+} from '../../src/github/provider.js'
 const a = 'a'.repeat(40),
   b = 'b'.repeat(40)
 test('canonical slug is normalized and hostile URLs are rejected', () => {
@@ -56,6 +61,7 @@ test('fetches immutable trees and bounded UTF-8 blobs, encodes slash refs, skips
     }),
   )
   assert.ok(paths.includes('/commits/feature%2Fbase'))
+  assert.equal(paths.filter((p) => p.startsWith('/git/blobs/')).length, 1)
   assert.deepEqual(
     result.map((r) => r.revision),
     [a, b],
@@ -130,3 +136,73 @@ for (const [name, override, expected] of [
         !e.message.includes('private upstream details'),
     )
   })
+const url = 'https://github.com/acme/cart/pull/18'
+test('pull request links accept only canonical HTTPS public GitHub paths', () => {
+  assert.deepEqual(pullRequest(url + '/files'), { slug: 'acme/cart', number: 18 })
+  for (const input of [
+    url + '?x=1',
+    url + '/commits',
+    url.replace('18', '0'),
+    url.replace('https', 'http'),
+    url.replace('github.com', 'github.com.example.org'),
+    url.replace('acme', '..'),
+  ])
+    assert.throws(() => pullRequest(input))
+})
+const baseTip = 'c'.repeat(40)
+const pr = {
+  number: 18,
+  base: { sha: baseTip, ref: 'main' },
+  head: { sha: b, ref: 'topic', repo: { private: false } },
+}
+test('PR pins merge base and head, and indexes config separately from source', async () => {
+  const revisions = await importPullRequest(
+    url,
+    adapter((p) => {
+      if (p === '/pulls/18') return pr
+      if (p === '/compare/' + baseTip + '...' + b) return { merge_base_commit: { sha: a } }
+      if (p === '/commits/' + b) return { sha: b, commit: { tree: { sha: b } } }
+      if (p.startsWith('/git/trees/'))
+        return {
+          truncated: false,
+          tree: ['a.ts', 'tsconfig.json'].map((path) => ({
+            path,
+            mode: '100644',
+            type: 'blob',
+            sha: a,
+            size: 1,
+          })),
+        }
+    }),
+  )
+  assert.deepEqual(
+    revisions.map((r) => r.revision),
+    [a, b],
+  )
+  assert.equal(revisions[1].ref, 'PR #18 · topic')
+  assert.equal(revisions[0].files.length, 1)
+  assert.equal(revisions[0].configs?.[0].path, 'tsconfig.json')
+})
+test('PR rejects deleted and private sources, or a mismatched pinned commit', async () => {
+  for (const repo of [null, { private: true }])
+    await assert.rejects(
+      importPullRequest(
+        url,
+        adapter((p) => (p === '/pulls/18' ? { ...pr, head: { ...pr.head, repo } } : undefined)),
+      ),
+      { code: 'PR_SOURCE' },
+    )
+  await assert.rejects(
+    importPullRequest(
+      url,
+      adapter((p) =>
+        p === '/pulls/18'
+          ? pr
+          : p.startsWith('/compare/')
+            ? { merge_base_commit: { sha: a } }
+            : undefined,
+      ),
+    ),
+    { code: 'PR_COMMIT' },
+  )
+})

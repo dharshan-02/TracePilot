@@ -97,9 +97,9 @@ function Canvas({
         style: {
           stroke:
             states.has(e.from) && states.has(e.to)
-              ? '#b8a8ff'
+              ? 'var(--accent)'
               : e.presence === 'baseline'
-                ? '#a69bc9'
+                ? '#75c3bc'
                 : '#69758c',
           strokeWidth: states.has(e.from) && states.has(e.to) ? 1.8 : 1,
           strokeDasharray: e.presence === 'baseline' ? '4 3' : undefined,

@@ -128,7 +128,7 @@ function Risk({ r }: { r: SavedReport }) {
                 cy="22"
                 r="18"
                 fill="none"
-                stroke={risk.score >= 60 ? '#ffad82' : '#b6a5ff'}
+                stroke={risk.score >= 60 ? '#ffad82' : 'var(--accent)'}
                 strokeWidth="4"
                 strokeLinecap="round"
                 transform="rotate(-90 22 22)"
@@ -236,13 +236,65 @@ export function ReportPage() {
   if (q.error) return <Failure error={q.error} retry={q.refetch} />
   return <Report key={id} r={q.data} />
 }
-function downloadReport(report: SavedReport) {
-  const file = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' })
-  const anchor = document.createElement('a')
-  anchor.href = URL.createObjectURL(file)
-  anchor.download = 'tracepilot-' + report._id + '.json'
-  anchor.click()
-  setTimeout(() => URL.revokeObjectURL(anchor.href), 1000)
+function ExportReport({ report }: { report: SavedReport }) {
+  const [format, setFormat] = useState('pdf')
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
+  async function save() {
+    setError(null)
+    setPending(true)
+    try {
+      let file: Blob
+      if (format === 'json')
+        file = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' })
+      else {
+        const response = await fetch('/api/v1/analyses/' + report._id + '/export/' + format, {
+          signal: AbortSignal.timeout(90000),
+        })
+        if (response.status === 401) window.dispatchEvent(new Event('tracepilot:expired'))
+        if (
+          !response.ok ||
+          !response.headers
+            .get('content-type')
+            ?.includes(format === 'pdf' ? 'application/pdf' : 'text/markdown')
+        ) {
+          const fault = await response.json().catch(() => null)
+          throw new Error(fault?.error?.message || 'Report could not be downloaded. Please retry.')
+        }
+        file = await response.blob()
+      }
+      const anchor = document.createElement('a')
+      anchor.href = URL.createObjectURL(file)
+      anchor.download = 'tracepilot-' + report._id + '.' + format
+      anchor.click()
+      setTimeout(() => URL.revokeObjectURL(anchor.href), 1000)
+    } catch (e) {
+      setError(e as Error)
+    } finally {
+      setPending(false)
+    }
+  }
+  return (
+    <div className="report-export">
+      <div>
+        <select
+          aria-label="Export format"
+          value={format}
+          disabled={pending}
+          onChange={(e) => setFormat(e.target.value)}
+        >
+          <option value="pdf">PDF</option>
+          <option value="md">Markdown</option>
+          <option value="json">JSON</option>
+        </select>
+        <button disabled={pending} onClick={() => void save()}>
+          <Download size={15} />
+          {pending ? 'Exporting…' : 'Download'}
+        </button>
+      </div>
+      <Failure error={error} />
+    </div>
+  )
 }
 
 function Report({ r }: { r: SavedReport }) {
@@ -269,10 +321,7 @@ function Report({ r }: { r: SavedReport }) {
         description={r.repository + ' · Saved ' + date(r.createdAt)}
         actions={
           <>
-            <button onClick={() => downloadReport(r)}>
-              <Download size={15} />
-              Download JSON
-            </button>
+            <ExportReport report={r} />
             <Link className="btn primary" to={'/analysis?repo=' + r.repositoryId}>
               <GitCompareArrows size={15} />
               New comparison
@@ -286,6 +335,16 @@ function Report({ r }: { r: SavedReport }) {
           {r.baseRevision?.slice(0, 12)} → {r.targetRevision?.slice(0, 12)}
         </code>
         <Badge tone="teal">Saved report</Badge>
+        {r.repository.includes('#') && (
+          <a
+            className="textlink"
+            href={'https://github.com/' + r.repository.replace('#', '/pull/')}
+            target="_blank"
+            rel="noreferrer"
+          >
+            View pull request ↗
+          </a>
+        )}
       </div>
       {result.warnings.map((w) => (
         <div className="warning" key={w}>
@@ -469,10 +528,16 @@ function Report({ r }: { r: SavedReport }) {
                 revisions. Equal-length paths use a stable representative.
               </p>
               <p>
-                Renames appear as a deletion and an addition. Dynamic values, package aliases and
+                Renames appear as a deletion and an addition. Dynamic values, bundler aliases and
                 runtime calls are outside the graph. Potential impact and test suggestions do not
                 establish coverage or predict failure.
               </p>
+              {result.aliases?.baseline != null && (
+                <p>
+                  TypeScript paths and baseUrl resolved {result.aliases.baseline} references in the
+                  baseline and {result.aliases.target} in the target.
+                </p>
+              )}
               <code>
                 {result.engineVersion} · {result.riskVersion}
               </code>

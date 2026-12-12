@@ -18,6 +18,7 @@ The local SPA and API share one loopback origin. The public SPA uses same-origin
 | POST | `/repositories/:repoId/analyses` | 201 with the completed immutable report |
 | GET | `/analyses` | Paginated, searchable history summaries. Optional repositoryId and order=newest or oldest. |
 | GET | `/analyses/:analysisId` | Full saved result, metrics, risk factors, change list, predecessor evidence and ranked tests |
+| GET | `/analyses/:analysisId/export/:format` | Owner-scoped attachment. Use `md` for text/markdown or `pdf` for application/pdf. Limit 30/minute per client. JSON uses the report detail response in the UI. |
 | GET | `/analyses/:analysisId/graph` | Union nodes and edges with baseline/target/both membership. Join node paths to the saved change/impact rows. |
 | GET | `/analyses/:analysisId/diff?path=...` | Line chunks of kind context, added or removed for a changed path |
 | DELETE | `/analyses/:analysisId` | 204 after report deletion |
@@ -37,6 +38,14 @@ For import, POST a body such as the following to `/repositories/import`.
 ```json
 {"repository":"sindresorhus/is-stream","baseRef":"v3.0.0","targetRef":"v4.0.0"}
 ```
+
+Alternatively send a single field to the same import endpoint. The body formats are mutually exclusive. Guests cannot import. The stored slug includes the PR number, so a PR and a tag comparison can coexist. A successful response contains the repository. The UI fetches its snapshots in order and creates the report in a separate request.
+
+```json
+{"pullRequestUrl":"https://github.com/sindresorhus/is-stream/pull/17"}
+```
+
+New snapshots expose `aliasCount` and `configWarnings`. Reports expose `result.aliases` counts for both sides. A `remapped` change means the content hash matched but the resolved alias bindings changed. Historical snapshots may have no alias metadata.
 
 For analysis, copy two different IDs from the selected repository's snapshots endpoint. The placeholders below represent those returned IDs.
 

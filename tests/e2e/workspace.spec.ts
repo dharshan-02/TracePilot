@@ -54,9 +54,19 @@ test('empty workspace → index → explore → compare → saved evidence → r
   await page.getByRole('button', { name: 'Run analysis' }).click()
   await expect(page.getByRole('heading', { name: 'Session expiry review' })).toBeVisible()
   await expect(page.getByText('Moderate', { exact: true })).toBeVisible()
-  const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Download JSON' }).click()
-  const download = await downloadPromise
+  async function exportFile(format: string) {
+    await page.getByLabel('Export format').selectOption(format)
+    const next = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Download', exact: true }).click()
+    const file = await next
+    expect(file.suggestedFilename()).toMatch(new RegExp('[.]' + format + '$'))
+    return file
+  }
+  const markdown = await exportFile('md')
+  expect(await readFile(await markdown.path(), 'utf8')).toContain('src/auth/session.ts')
+  const pdf = await exportFile('pdf')
+  expect((await readFile(await pdf.path())).subarray(0, 5).toString()).toBe('%PDF-')
+  const download = await exportFile('json')
   const saved = await (
     await page.request.get('/api/v1/analyses/' + page.url().split('/').at(-1))
   ).json()
@@ -107,6 +117,10 @@ test('import validation preserves input, keyboard dismisses dialog, failed read 
   await page.getByRole('button', { name: 'Import revisions' }).click()
   await expect(page.getByRole('alert')).toContainText('Enter a GitHub')
   await expect(page.getByLabel('Baseline ref')).toHaveValue('v1')
+  await page.getByRole('button', { name: 'Pull request', exact: true }).click()
+  await page.getByLabel('GitHub pull request URL').fill('https://example.com/repo/name/pull/3')
+  await page.getByRole('button', { name: 'Analyze pull request' }).click()
+  await expect(page.getByRole('alert')).toContainText('GitHub pull request URL')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.route('**/api/v1/repositories?*', (route) => route.abort())

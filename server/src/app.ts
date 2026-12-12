@@ -1,3 +1,4 @@
+import { markdown, pdf } from './analysis/export.js'
 import express, { type ErrorRequestHandler, type Response } from 'express'
 import helmet from 'helmet'
 import { publicAuth } from './auth/http.js'
@@ -14,7 +15,13 @@ import { historyView, repositoryView, snapshotView, reportView } from './db/view
 import * as workspace from './db/workspace.js'
 import { Problem, required } from './lib/errors.js'
 import { demoRevisions } from './fixtures/demo.js'
-import { importGitHub, repositorySlug, reference } from './github/provider.js'
+import {
+  pullRequest,
+  importPullRequest,
+  importGitHub,
+  repositorySlug,
+  reference,
+} from './github/provider.js'
 const objectId = z.string().regex(/^[a-f\d]{24}$/, 'Invalid resource ID.')
 const empty = z.object({}).strict()
 const pagination = {
@@ -166,13 +173,25 @@ export function makeApp(hosted?: Hosting) {
     }),
     async (req, res) => {
       const body = z
-        .object({
-          repository: z.string().trim().min(1).max(256),
-          baseRef: reference,
-          targetRef: reference,
-        })
-        .strict()
+        .union([
+          z.object({ pullRequestUrl: z.string().trim().max(300) }).strict(),
+          z
+            .object({
+              repository: z.string().trim().min(1).max(256),
+              baseRef: reference,
+              targetRef: reference,
+            })
+            .strict(),
+        ])
         .parse(req.body)
+      if ('pullRequestUrl' in body) {
+        const { slug, number } = pullRequest(body.pullRequestUrl)
+        const repo = await workspace.storeRepository(slug + '#' + number, 'github', () =>
+          importPullRequest(body.pullRequestUrl),
+        )
+        send(res, repositoryView(repo), 201)
+        return
+      }
       if (body.baseRef === body.targetRef)
         throw new Problem(400, 'IDENTICAL_REFS', 'Choose two different refs.')
       const slug = repositorySlug(body.repository)
@@ -302,6 +321,25 @@ export function makeApp(hosted?: Hosting) {
   })
   api.get('/analyses/:analysisId', async (req, res) =>
     send(res, reportView(await workspace.getReport(req.params.analysisId))),
+  )
+  api.get(
+    '/analyses/:analysisId/export/:format',
+    rateLimit({
+      windowMs: 60000,
+      limit: 30,
+      handler: (_q, _r, next) =>
+        next(new Problem(429, 'EXPORT_LIMIT', 'Wait a minute before exporting another report.')),
+    }),
+    async (req, res) => {
+      const format = z.enum(['md', 'pdf']).parse(req.params.format)
+      const report = reportView(await workspace.getReport(req.params.analysisId))
+      const file = format === 'md' ? markdown(report) : await pdf(report)
+      res
+        .set('Cache-Control', 'private, no-store')
+        .attachment('tracepilot-' + report._id + '.' + format)
+        .type(format === 'md' ? 'text/markdown' : 'application/pdf')
+        .send(file)
+    },
   )
   api.get('/analyses/:analysisId/graph', async (req, res) =>
     send(res, await workspace.reportGraph(req.params.analysisId)),

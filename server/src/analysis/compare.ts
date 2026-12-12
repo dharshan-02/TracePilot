@@ -21,12 +21,12 @@ export function compare(base: FileRecord[], target: FileRecord[]) {
   return [...new Set([...old.keys(), ...current.keys()])].sort().flatMap((path) => {
     const a = old.get(path),
       b = current.get(path)
-    if (a?.hash === b?.hash) return []
+    if (a?.hash === b?.hash && a?.aliasHash === b?.aliasHash) return []
     const parts = lineDiff(a?.content ?? '', b?.content ?? '')
     return [
       {
         path,
-        type: !a ? 'added' : !b ? 'deleted' : 'modified',
+        type: !a ? 'added' : !b ? 'deleted' : a.hash === b.hash ? 'remapped' : 'modified',
         isTest: (a ?? b)!.isTest,
         added: parts.filter((p) => p.kind === 'added').reduce((s, p) => s + p.count, 0),
         removed: parts.filter((p) => p.kind === 'removed').reduce((s, p) => s + p.count, 0),

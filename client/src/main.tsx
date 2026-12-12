@@ -127,7 +127,7 @@ function Shell({ name, logout }: { name?: string; logout?: () => void }) {
           </span>
           <span>
             <strong>TracePilot</strong>
-            <small>{name ? 'Hosted edition' : 'Local edition'} · v1.0</small>
+            <small>{name ? 'Hosted edition' : 'Local edition'}</small>
           </span>
         </div>
       </aside>
@@ -185,7 +185,7 @@ function Shell({ name, logout }: { name?: string; logout?: () => void }) {
             </details>
           )}
         </header>
-        <main id="main">
+        <main id="main" key={pathname}>
           <Suspense fallback={<p role="status">Loading view…</p>}>
             <Routes>
               <Route path="/" element={<Overview />} />

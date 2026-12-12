@@ -28,9 +28,17 @@ On the hosted demo, **Try the demo** indexes the sample and opens the comparison
 2. In **Dependency explorer**, select the baseline and find `src/middleware/auth.ts`. Inspect the import of `../auth/session`, its source line, and the two route importers. Use List view for keyboard navigation.
 3. In **Change analysis**, compare **Baseline** with **Session expiry**. Run the analysis. The single modified module has one direct and two indirect production dependents. Select the account route to follow its two-hop path.
 4. Inspect the line diff, weighted factors and recommended session and account tests. The score is 38/100 for this fixture. The separate price-formatting comparison reaches the catalog files instead.
-5. Select **Download JSON** to save the report without source text. Open **History**, refresh, and reopen the saved comparison. Restart Express with the same MongoDB URI to retrieve it again. Deleting a report preserves snapshots. Deleting a repository cascades through all its stored data after confirmation.
+5. Choose **PDF**, **Markdown** or **JSON** and select **Download** to save the report without source text. Open **History**, refresh, and reopen the saved comparison. Restart Express with the same MongoDB URI to retrieve it again. Deleting a report preserves snapshots. Deleting a repository cascades through all its stored data after confirmation.
 
 ![Real session-expiry report](docs/images/session-review.png)
+
+## Review a GitHub pull request
+
+1. Sign in on the hosted site or open the local workspace. Choose **Import repository → Pull request**.
+2. Paste a public URL such as [is-stream PR #17](https://github.com/sindresorhus/is-stream/pull/17). Select **Analyze pull request** to save and open the report. The importer compares the PR’s merge base with its head SHA, excluding work unique to the base branch.
+3. Inspect the source link, revision IDs, impact paths and suggested tests. Export the review as Markdown for a PR discussion, PDF for a handoff, or JSON for all stored result fields. No comments are posted to GitHub.
+
+The built-in demo also exercises alias resolution. Inspect `src/routes/catalog.ts` in the explorer to see `@services/catalog` resolve through TypeScript paths. Compare **Baseline → Price formatting** to follow that edge. A configuration edit that changes an unchanged file’s resolved alias appears as `remapped` with zero line edits. See [supported settings and limits](docs/LIMITATIONS.md).
 
 ## Public repository import
 
@@ -38,7 +46,7 @@ Enter a public `owner/repo` or canonical GitHub HTTPS URL and two distinct branc
 
 The hosted free service limits each revision to 100 files and 1 MiB, with up to three repositories and twenty reports per workspace. The original checkout sample reserves the slug `tracepilot/checkout-api`. GitHub requests can encounter shared rate limits. Use the built-in demo for a presentation without GitHub dependency.
 
-Local default ceilings per revision are 200 files, 128 KiB per file, 5 MiB total, and 10,000 directed edges. The app rejects incomplete trees and oversized imports and shows parser diagnostics and unresolved relative imports separately. Configure an optional server-side `GITHUB_TOKEN` for a larger API allowance. Use the same slug to retry a failed import. Replacing the revisions of a ready import requires explicit repository deletion, which also removes its reports.
+Local default ceilings per revision are 200 files, 128 KiB per file, 5 MiB total, and 10,000 directed edges. The app rejects incomplete trees and oversized imports and shows parser diagnostics and unresolved local imports separately. Configure an optional server-side `GITHUB_TOKEN` for a larger API allowance. Use the same slug to retry a failed import. Replacing the revisions of a ready import requires explicit repository deletion, which also removes its reports.
 
 ## Implementation
 
@@ -78,8 +86,8 @@ npm run test:e2e
 node tests/verify-runtime.mjs
 ```
 
-Integration, browser and restart tests use a running MongoDB instance on loopback with generated test database names. Set `TEST_MONGODB_URI` to another dedicated test server if needed. Playwright can use installed Microsoft Edge with `PLAYWRIGHT_CHANNEL=msedge`. The optional live check is `node tests/verify-runtime.mjs --github`.
+Integration, browser and restart tests use a running MongoDB instance on loopback with generated test database names. Set `TEST_MONGODB_URI` to another dedicated test server if needed. Playwright can use installed Microsoft Edge with `PLAYWRIGHT_CHANNEL=msedge`. Run `node tests/verify-runtime.mjs --github --pr-ui` to exercise public refs and the browser PR flow against GitHub, or `--pr` for the PR API alone.
 
-The verified run passed 24 unit tests, 7 real MongoDB integration tests and 15 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
+The verified run passed 32 unit tests, 7 real MongoDB integration tests and 15 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
 
 The checkout fixture, trace mark and interface were created for this assessment. Codex assisted with implementation, testing and documentation. The installed Frigga Code0 extension was used in VS Code during development. Exact activities are recorded in [development and verification notes](docs/TESTING.md). The public repository includes a GitHub Actions workflow for independent verification. See the [CI runs](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml).

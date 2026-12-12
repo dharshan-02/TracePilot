@@ -28,6 +28,11 @@ function guestClient() {
       cookie = raw.split(';')[0]
     }
     if (res.status === 204) return
+    if (res.ok && path.includes('/export/')) {
+      assert.match(res.headers.get('content-disposition') ?? '', /attachment/)
+      assert.match(res.headers.get('cache-control') ?? '', /no-store/)
+      return Buffer.from(await res.arrayBuffer())
+    }
     const payload = await res.json()
     assert.equal(payload.success, res.ok)
     if (res.ok) assert.match(res.headers.get('cache-control') ?? '', /no-store/)
@@ -55,7 +60,11 @@ const path = '/analyses/' + report._id
 assert.deepEqual(await a('GET', path), report)
 assert.equal((await a('GET', '/dashboard')).reports, 1)
 assert.equal((await b('GET', '/dashboard')).reports, 0)
-for (const resource of [path, graph, base]) await b('GET', resource, 404)
+assert.deepEqual(report.result.aliases, { baseline: 1, target: 1 })
+assert.match((await a('GET', path + '/export/md')).toString(), /src\/auth\/session.ts/)
+assert.equal((await a('GET', path + '/export/pdf')).subarray(0, 5).toString(), '%PDF-')
+for (const resource of [path, graph, base, path + '/export/pdf', path + '/export/md'])
+  await b('GET', resource, 404)
 await b('POST', '/repositories/import', 403)
 await a('DELETE', base, 204)
 await a('GET', path, 404)
@@ -63,4 +72,6 @@ for (const session of [a, b]) {
   await session('POST', '/auth/logout', 204)
   await session('GET', '/dashboard', 401)
 }
-console.log('Hosted demo, saved analysis, session isolation, cleanup and logout passed.')
+console.log(
+  'Hosted demo, aliases, saved analysis, Markdown and PDF, session isolation, cleanup and logout passed.',
+)

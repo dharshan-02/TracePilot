@@ -53,6 +53,71 @@ try {
   const reloaded = await request('/analyses/' + report._id)
   assert.deepEqual(reloaded.result, report.result)
   console.log('Verified report data after Express process restart', reloaded.result.metrics)
+  if (process.argv.includes('--pr-ui')) {
+    const { chromium } = await import('@playwright/test')
+    const browser = await chromium.launch({
+      channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+      env: Object.fromEntries(
+        Object.entries(process.env).filter(
+          ([key]) => !['GH_TOKEN', 'GITHUB_TOKEN', 'MONGODB_URI', 'TEST_MONGODB_URI'].includes(key),
+        ),
+      ),
+    })
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+      await page.goto(root)
+      await page.getByRole('button', { name: 'Import repository' }).click()
+      await page.getByRole('button', { name: 'Pull request', exact: true }).click()
+      await page
+        .getByLabel('GitHub pull request URL')
+        .fill('https://github.com/sindresorhus/is-stream/pull/17')
+      const result = page.waitForResponse((r) => r.url().endsWith('/repositories/import'), {
+        timeout: 105000,
+      })
+      await page.getByRole('button', { name: 'Analyze pull request' }).click()
+      const response = await result
+      if (!response.ok()) throw Error((await response.json()).error.code)
+      await page.getByText('View pull request', { exact: false }).waitFor()
+      await page.reload()
+      await page.getByLabel('Export format').waitFor()
+      const saved = await request('/analyses/' + page.url().split('/').at(-1))
+      assert.equal(saved.repository, 'sindresorhus/is-stream#17')
+      assert.ok(saved.result.changes.length)
+      assert.ok(
+        saved.result.tests.some(
+          (test) => test.path === 'test.js' && test.reason === 'Direct import',
+        ),
+      )
+      console.log(
+        'Browser PR review verified',
+        saved.baseRevision,
+        saved.targetRevision,
+        saved.result.metrics,
+      )
+      if (process.env.TRACEPILOT_SCREENSHOTS)
+        await page.screenshot({
+          path: 'output/playwright/pr.png',
+          fullPage: true,
+          animations: 'disabled',
+        })
+    } finally {
+      await browser.close()
+    }
+  } else if (process.argv.includes('--pr')) {
+    const pr = await request('/repositories/import', {
+      pullRequestUrl: 'https://github.com/sindresorhus/is-stream/pull/17',
+    })
+    const root = '/repositories/' + pr._id
+    const [a, b] = await request(root + '/snapshots')
+    const review = await request(root + '/analyses', {
+      baselineSnapshotId: a._id,
+      targetSnapshotId: b._id,
+    })
+    assert.equal(pr.slug, 'sindresorhus/is-stream#17')
+    assert.notEqual(a.revision, b.revision)
+    assert.ok(review.result.changes.length)
+    console.log('Live PR verified', a.revision, b.revision, review.result.metrics)
+  }
   if (process.argv.includes('--github')) {
     const live = await request('/repositories/import', {
       repository: 'sindresorhus/is-stream',

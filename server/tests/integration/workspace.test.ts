@@ -54,6 +54,28 @@ test('database lifecycle, source evidence, immutable history and cascading delet
       .expect(201)
   ).body.data
   const detail = '/api/v1/analyses/' + report._id
+  assert.deepEqual(report.result.aliases, { baseline: 1, target: 1 })
+  const evidence = await api
+    .get('/api/v1/snapshots/' + base + '/file')
+    .query({ path: 'src/routes/catalog.ts' })
+    .expect(200)
+  assert.equal(evidence.body.data.imports[0].evidence[0].kind, 're-export via paths')
+  const md = await api
+    .get(detail + '/export/md')
+    .expect(200)
+    .expect('Content-Type', /text\/markdown/)
+  assert.match(md.text, /Session expiry review/)
+  assert.match(md.text, /tests\/session.test.ts/)
+  assert.match(md.headers['content-disposition'], /attachment;.*\.md/)
+  assert.doesNotMatch(md.text, /Number\.isFinite/)
+  const pdf = await api
+    .get(detail + '/export/pdf')
+    .buffer()
+    .expect(200)
+    .expect('Content-Type', /application\/pdf/)
+  assert.equal(pdf.body.subarray(0, 5).toString(), '%PDF-')
+  assert.match(pdf.headers['cache-control'], /no-store/)
+  await api.get(detail + '/export/xml').expect(400)
   assert.equal(
     (await api.get(detail + '/diff').query({ path: 'src/auth/session.ts' })).body.data.parts.some(
       (p: { kind: string }) => p.kind === 'added',

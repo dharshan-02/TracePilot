@@ -5,8 +5,6 @@ import {
   ArrowUpRight,
   Eye,
   EyeOff,
-  FileCode2,
-  GitBranch,
   Github,
   LoaderCircle,
   LockKeyhole,
@@ -20,48 +18,7 @@ type Access = { mode: 'local' | 'hosted'; user: User | null }
 type Action = 'guest' | 'login' | 'register' | 'logout'
 export const GuestContext = createContext(false)
 
-// This labeled illustration follows the import statements in the checkout fixture.
-function ExampleTrace() {
-  return (
-    <figure className="trace-example">
-      <figcaption>
-        <GitBranch size={14} /> Checkout example <span>Importer → dependency</span>
-      </figcaption>
-      <svg
-        viewBox="0 0 500 124"
-        role="img"
-        aria-label="The account and checkout routes import auth, which imports session."
-      >
-        <g fill="none" strokeWidth="1.6">
-          <path
-            stroke="#ae99ef"
-            d="M139 30 H153 Q165 30 165 42 V50 Q165 62 177 62 H196 M139 94 H153 Q165 94 165 82 V74 Q165 62 177 62"
-          />
-          <path stroke="#eabe79" d="M306 62 H365" />
-          <path stroke="#ae99ef" d="m189 57 6 5-6 5" />
-          <path stroke="#eabe79" d="m358 57 6 5-6 5" />
-        </g>
-        {(
-          [
-            [2, 10, 137, 'account.ts', '#cfbcff', '#211f34'],
-            [2, 74, 137, 'checkout.ts', '#cfbcff', '#211f34'],
-            [198, 42, 108, 'auth.ts', '#ffd38e', '#29241e'],
-            [367, 42, 131, 'session.ts', '#9fcaff', '#192a43'],
-          ] as const
-        ).map(([x, y, width, label, color, fill]) => (
-          <g key={label} transform={'translate(' + x + ' ' + y + ')'} color={color}>
-            <rect width={width} height="40" rx="8" fill={fill} stroke={color} strokeOpacity=".55" />
-            <FileCode2 x={13} y={12} size={16} />
-            <text x="36" y="25" fill={color} fontFamily="monospace" fontSize={14}>
-              {label}
-            </text>
-          </g>
-        ))}
-      </svg>
-    </figure>
-  )
-}
-
+import { TraceScene } from './TraceScene'
 export function AccessGate({
   children,
 }: {
@@ -158,8 +115,8 @@ export function AccessGate({
             <em>before you ship.</em>
           </h1>
           <p>
-            Compare two JavaScript or TypeScript revisions. Trace affected files, see why they
-            matter and find existing tests to run.
+            Review a GitHub pull request or compare two revisions. Trace dependencies across
+            JavaScript and TypeScript, then see which tests to run.
           </p>
           <div className="demo-action">
             <button className="primary" disabled={!!busy} onClick={() => void action('guest')}>
@@ -169,7 +126,7 @@ export function AccessGate({
             <span>No sign-up · Private for 2 hours</span>
           </div>
           {error && demoError && <Failure error={error} />}
-          <ExampleTrace />
+          <TraceScene labels />
         </section>
         <section className="account-panel panel">
           <h2>{register ? 'Create an account' : 'Sign in'}</h2>

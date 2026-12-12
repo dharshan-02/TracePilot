@@ -7,7 +7,7 @@ Exported the Git index to a new directory with no private environment file. On W
 | Command | Result |
 |---|---|
 | `npm ci`, `npm run lint`, `npm run typecheck` | All passed. npm printed an advisory about a future install-script policy for esbuild. |
-| `npm run test:unit` | 24 passed, zero failures or skips |
+| `npm run test:unit` | 32 passed, zero failures or skips |
 | `npm run test:integration` | 7 passed, zero failures or skips |
 | `npm run build` | Both workspaces compiled and Vite generated the SPA |
 | `npm run test:e2e` with `PLAYWRIGHT_CHANNEL=msedge` | All 15 passed. Five workflows ran at 1440 × 900, 768 × 1024 and 360 × 800. |
@@ -21,6 +21,13 @@ The separate live provider check, `node tests/verify-runtime.mjs --github`, retu
 - [x] Captured and reviewed the entry, comparison and saved analysis layouts. The narrow report now starts with a list and retains the graph toggle. Set `TRACEPILOT_SCREENSHOTS=1` during browser tests to reproduce the captures in `output/playwright`.
 - [x] Replaced the guest import form with account guidance. Verified that guest access omits the action and authenticated users can open the import workflow.
 - [x] Closed the per-repository lock gap in quota checks with per-owner serialization for hosted writes. A regression test covers overlapping imports for one account and independent work for another.
+
+### Pull request and export checks
+
+- `node tests/verify-runtime.mjs --pr-ui --github` exercises GitHub over the network and stores results in a disposable MongoDB database. The browser submitted [is-stream #17](https://github.com/sindresorhus/is-stream/pull/17), reloaded the saved report, and checked the direct test recommendation. For merge base `23a6c15f8386` and head `ed0d210a79d0`, the review found one changed source, zero production dependents and two test candidates. The first run exposed a root-level test.js misclassification. A regression case now checks root test scripts and TypeScript type tests.
+- Alias cases cover JSONC, exact and wildcard priority, ordered alternatives, inherited options, invalid configurations, package names, traversal boundaries and zero-line remaps. Integration tests read the catalog alias evidence back from MongoDB.
+- The browser suite reads downloaded PDF signatures, Markdown text and JSON data. API tests cover attachment headers, invalid formats and cross-workspace denial. Rendering a sample PDF exposed an inherited cursor position that displaced later headings. Resetting the horizontal coordinate on every section corrected the layout.
+- `node tests/verify-hosted.mjs` creates two temporary guests, checks the deployed demo’s resolved alias counts, exports and session boundaries, deletes its repository and logs out.
 
 ## Original baseline
 
@@ -66,7 +73,7 @@ For Windows with Edge installed, set `$env:PLAYWRIGHT_CHANNEL='msedge'` in Power
 - **Provider.** Mocked HTTP responses exercise canonical slug checks, encoded refs, fixed host, redirect policy, truncated trees, private visibility, symlinks, response/file/repository limits, malformed blobs, bad refs, rate limiting, timeout and sanitized errors. Live import is an additional opt-in check.
 - **HTTP and persistence.** Idempotent demo seed, actual child counts, graph projection, source line evidence, pagination, same-repository snapshot checks, report creation, on-demand diff, history lookup, disconnect/readiness/reconnect, invalid input, missing records, malformed/large bodies, local-origin rules, unique constraints, cascade cleanup, failed import retry and overlapping writes.
 - **Browser.** Empty overview, demo seed, graph-node click, path search, source inspector, graph list, session comparison, weighted review band, diff, impact path and test evidence, refresh/history retrieval, cancel and confirm deletion. The second scenario checks price formatting and its catalog test. The recovery test deliberately aborts list requests, then restores the real API and retries. The main workflow asserts zero browser console or page errors and checks page width.
-- **Visual inspection.** Captured and inspected actual browser renders at 1440, 768 and 360 px widths. The sidebar collapses, metric cards reflow and the primary actions remain accessible. The README images were captured from the running Atlas-backed application.
+- **Visual inspection.** Captured and inspected actual browser renders at 1440, 768 and 360 px widths. The sidebar collapses, metric cards reflow and the primary actions remain accessible. The current README images come from the hosted-mode Playwright tests backed by a disposable local MongoDB database.
 
 ## Debugging evidence
 

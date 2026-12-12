@@ -43,4 +43,12 @@ Reread the master prompt and checked the delivered workflow against its P0 requi
 
 Completed the entry and comparison redesign, narrow report list, computed review summary and factor values, JSON download, guest guidance, session menu, per-owner quota lock, owner history index and reserved demo slug. Updated the interview walkthrough and architecture notes. Clean Git index verification passed 24 unit, 7 integration and 15 browser tests along with lint, typecheck, build, restart persistence and production dependency audit. Anonymous live import returned a GitHub limit error. The authenticated server-side retry passed. Reproduction and prior release results are in [TESTING.md](TESTING.md).
 
-The remaining interview task is personal rehearsal. Optional extensions include bounded TypeScript path aliases, a pull request URL importer and Markdown review summaries. These are outside the current release.
+This release left alias resolution, PR import and additional report formats for the next iteration.
+
+## PR analysis, path mapping and export release
+
+Plan: extend the bounded GitHub importer and snapshot resolver, persist and expose resolution evidence, implement owner-scoped Markdown and PDF downloads, redesign the interface, then verify the release from a clean install and on both providers. Preserve historical comparisons and support the existing two-ref API.
+
+Delivered the public PR importer with merge-base comparison, alias-aware snapshot indexing, remapped dependency detection, alias evidence in the demo, and Markdown/PDF/JSON downloads. Reworked the workspace and entry screen with a dark teal palette, responsive controls, an original isometric diagram, and reduced-motion support. Updated the interview guide and screenshots.
+
+Verification on 12 December 2026 used an isolated install with real MongoDB. All 32 unit tests, 7 integration tests and 15 Playwright cases passed, as did lint, type checking, production build, restart persistence and the production dependency audit. The browser imported and reloaded is-stream PR #17. Fixed test-script classification and PDF heading placement during review. The deployment check uses the pushed commit, CI, Vercel assets, Render readiness and the hosted smoke test. See [verification details](TESTING.md).

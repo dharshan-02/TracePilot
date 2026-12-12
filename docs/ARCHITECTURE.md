@@ -32,11 +32,21 @@ flowchart LR
 
 In local mode the loopback Express server serves the built SPA and API directly. Hosted mode resolves a signed session before resource access. Repository and analysis queries use a server-derived owner. File and dependency reads pass through the snapshot's owning repository. The API never accepts an owner from the request body.
 
+## Pull requests and revision identity
+
+The GitHub adapter accepts a canonical public PR URL. Only the validated owner, repository and integer number enter fixed GitHub API paths. It verifies public visibility, asks GitHub for the merge base of the pinned base and head, then verifies the resolved commit SHAs before indexing both trees. A per-import blob cache avoids downloading identical content again. The UI uses the existing comparison API so ownership checks, persistence and scoring stay identical.
+
 ## Source indexing
 
 `analysis/indexer.ts` identifies the TypeScript compiler's source kind from the filename. It iteratively walks the parsed syntax tree. Import declarations, re-exports, side-effect imports, literal require calls and literal dynamic imports contribute edges. A set of snapshot paths bounds all resolution. Candidates include the literal POSIX path, supported extensions in the order ts, tsx, js, jsx, mjs, cjs, and their directory indexes. An explicit .js specifier can fall back to .ts or .tsx. External names and nonliteral expressions have no resolved edge.
 
-Each file carries a SHA-256 content hash, byte count, test marker and diagnostics. Each importer/dependency pair is unique within a snapshot. Up to eight occurrences preserve 1-based line numbers, literal specifiers and relation kinds. Unresolved relative imports increment a separate counter. No compiler configuration or repository plugin runs.
+Each file carries a SHA-256 content hash, byte count, test marker and diagnostics. Each importer/dependency pair is unique within a snapshot. Up to eight occurrences preserve 1-based line numbers, literal specifiers and relation kinds. Unresolved relative and matched alias imports increment a separate counter. No compiler configuration or repository plugin runs.
+
+### TypeScript resolution
+
+For each revision the importer reads up to 16 regular tsconfig JSON files (64 KiB each, within the revision byte cap). The closest ancestor `tsconfig.json` governs each importer. The JSONC parser reads data only. Local relative `extends` can inherit a loaded configuration. A cycle guard and depth limit of 12 bound inheritance. The resolver checks exact paths before single-wildcard matches, prefers the longest prefix and tries replacement targets in order. Unmapped bare specifiers can resolve against baseUrl. All candidates must exist in the in-memory source set.
+
+Resolution evidence includes the original specifier, line and mechanism. A second SHA-256 hash covers resolved alias specifier/target pairs. A binding change with equal source hashes becomes a `remapped` seed. Diagnostics and alias reference counts are saved alongside each snapshot. Existing snapshots retain their labels, edges and historical results.
 
 ## Impact and ranking
 

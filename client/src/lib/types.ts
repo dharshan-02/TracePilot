@@ -15,6 +15,8 @@ export interface Snapshot {
   revision: string
   fileCount: number
   edgeCount: number
+  aliasCount?: number
+  configWarnings?: string[]
   skipped: number
   unresolved: number
   parseErrors: number
@@ -65,6 +67,7 @@ export interface SavedReport extends HistoryRow {
     changes: Change[]
     tests: TestCandidate[]
     engineVersion: string
+    aliases?: { baseline: number | null; target: number | null }
     riskVersion: string
     warnings: string[]
     risk: {

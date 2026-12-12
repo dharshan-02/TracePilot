@@ -90,10 +90,10 @@ export async function storeRepository(
       const revisions = await getRevisions()
       let warningCount = 0
       for (const [order, rev] of revisions.entries()) {
-        const index = indexFiles(rev.files)
+        const index = indexFiles(rev.files, rev.configs)
         const unresolved = index.files.reduce((s, f) => s + f.unresolved, 0),
           parseErrors = index.files.filter((f) => f.parseErrors).length
-        warningCount += unresolved + parseErrors
+        warningCount += unresolved + parseErrors + index.configWarnings.length
         const snap = await Snapshot.create({
           repositoryId: repo._id,
           ref: rev.ref,
@@ -101,6 +101,9 @@ export async function storeRepository(
           ...expiry(),
           order,
           skipped: rev.skipped,
+          parserVersion: 'ts-ast-v2',
+          aliasCount: index.aliasCount,
+          configWarnings: index.configWarnings,
           fileCount: index.files.length,
           edgeCount: index.edges.length,
           unresolved,
@@ -161,11 +164,17 @@ export async function readGraph(id: string) {
   return { snapshot: snapshotView(snap), nodes, edges }
 }
 async function readIndex(id: string) {
-  const [files, edges] = await Promise.all([
+  const [files, edges, meta] = await Promise.all([
     File.find({ snapshotId: id }).sort({ path: 1 }).lean(),
     Dependency.find({ snapshotId: id }).lean(),
+    Snapshot.findById(id, 'aliasCount configWarnings').lean(),
   ])
-  return { files, edges }
+  return {
+    files,
+    edges,
+    aliasCount: meta?.aliasCount ?? undefined,
+    configWarnings: meta?.configWarnings,
+  }
 }
 export async function createReport(
   repoId: string,

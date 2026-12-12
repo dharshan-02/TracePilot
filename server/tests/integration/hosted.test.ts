@@ -102,6 +102,8 @@ test('private demo, source, graph, history, report and deletes stay isolated bet
     '/snapshots/' + snaps[0]._id + '/graph',
     '/snapshots/' + snaps[0]._id + '/file?path=src/auth/session.ts',
     '/analyses/' + report._id,
+    '/analyses/' + report._id + '/export/pdf',
+    '/analyses/' + report._id + '/export/md',
     '/analyses/' + report._id + '/diff?path=src/auth/session.ts',
   ])
     await api

@@ -7,7 +7,7 @@ import { reverseGraph, traverse, unionEdges } from '../../src/analysis/impact.js
 import { compare, lineDiff } from '../../src/analysis/compare.js'
 const index = (entries: Record<string, string>) =>
   indexFiles(Object.entries(entries).map(([path, content]) => ({ path, content })))
-const [base, auth, price] = demoRevisions().map((r) => indexFiles(r.files))
+const [base, auth, price] = demoRevisions().map((r) => indexFiles(r.files, r.configs))
 test('session scenario has one direct and two indirect production dependents and stable test reasons', () => {
   const r = analyze(base, auth)
   assert.deepEqual(r.metrics, { changed: 1, direct: 1, indirect: 2, tests: 2 })
@@ -36,6 +36,18 @@ test('session scenario has one direct and two indirect production dependents and
   )
   assert.equal(r.risk.score, 38)
   assert.equal(r.risk.band, 'Moderate')
+})
+test('root test scripts and type tests are not counted as production dependents', () => {
+  const rev = (value: string) =>
+    index({
+      'index.js': value,
+      'test.js': "require('./index')",
+      'index.test-d.ts': "import './index'",
+      'contest.js': "require('./index')",
+    })
+  const report = analyze(rev('export default 1'), rev('export default 2'))
+  assert.deepEqual(report.metrics, { changed: 1, direct: 1, indirect: 0, tests: 2 })
+  assert.deepEqual(report.tests.map((t) => t.path).sort(), ['index.test-d.ts', 'test.js'])
 })
 test('independent price scenario traverses only catalog imports', () => {
   const r = analyze(base, price)
