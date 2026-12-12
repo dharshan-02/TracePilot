@@ -20,11 +20,11 @@ The chat replies were suggestions. The results below come from separate runs of 
 
 ## 2. Dependency traversal
 
-**Question.** With imports c → b, c → a, d → c and a → d, which change explains the impact on d if both b and a change?
+**Question.** File `c` imports both `a` and `b`. File `d` imports `c`, and `a` imports `d`, creating a cycle. If `a` and `b` both change, which one does TracePilot show as the reason `d` is affected?
 
 [![CodeZero Chat explaining the equal-distance choice and cycle guard](images/code0-graph.png)](images/code0-graph.png)
 
-**Verification.** CodeZero predicted two hops from a through c. The [engine fixture](../server/tests/unit/engine.test.ts) checks the distance, seed and next hop. Reading [traverse](../server/src/analysis/impact.ts) confirms that it sorts the initial seeds, visits a before b and marks files when queued. Encountering a again cannot extend the cycle.
+**Verification.** Both changes are two imports away from `d` through `c`. CodeZero correctly predicted that TracePilot would select `a`. The [traversal](../server/src/analysis/impact.ts) sorts changed paths alphabetically, so it processes `a` first. It marks each file when it joins the queue, which stops the cycle. The [engine test](../server/tests/unit/engine.test.ts) confirms the same result when the inputs are reversed or repeated.
 
 **Outcome.** CodeZero suggested another breadth-first search as a reference. I used [Floyd–Warshall](../tests/verify-traversal.mjs) on the original import edges to avoid duplicating the implementation. The independent check passed 512 graphs × 7 nonempty change sets. It covers three-file graphs, including self-imports and disconnected files.
 
