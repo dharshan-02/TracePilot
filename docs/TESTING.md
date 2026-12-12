@@ -91,11 +91,11 @@ Codex implemented and tested the project. During development the installed Frigg
 
 ### CodeZero Git Tree in VS Code
 
-[![CodeZero showing TracePilot's main branch, review branches and commits in VS Code](images/code0-git-tree.jpg)](images/code0-git-tree.jpg)
+[![CodeZero Git Tree in VS Code showing TracePilot’s main and origin/main at the same commit alongside the review branches](images/code0-git-tree.png)](images/code0-git-tree.png)
 
 CodeZero initially showed an empty Git history even though Git recognized the checkout. The VS Code extension host had inherited a count of process-specific Git settings without all the matching values. Reopening just the project with a clean Git environment restored the tree. No repository initialization, history rewrite or global Git configuration change was needed.
 
-The screenshot shows [5380ff5](https://github.com/dharshan-02/TracePilot/commit/5380ff51bf6ef7d07f53caefcc4b49c27e969d1d) at the tip of both `main` and `origin/main` at review time. I checked this against `git rev-parse HEAD` and `git log --first-parent`. The tree distinguishes the review commits from the squash merges that reached production.
+At capture time, both `main` and `origin/main` pointed to [ec24465](https://github.com/dharshan-02/TracePilot/commit/ec24465f03b433fb6e49b6fd7643db39ed27f53a). I verified both references with `git rev-parse` and checked the merge history with `git log --first-parent`. The graph shows the review branches alongside their squash commits on `main`.
 
 ### Local Code0 review evidence
 
