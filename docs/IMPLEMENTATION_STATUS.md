@@ -52,3 +52,9 @@ Plan: extend the bounded GitHub importer and snapshot resolver, persist and expo
 Delivered the public PR importer with merge-base comparison, alias-aware snapshot indexing, remapped dependency detection, alias evidence in the demo, and Markdown/PDF/JSON downloads. Reworked the workspace and entry screen with a dark teal palette, responsive controls, an original isometric diagram, and reduced-motion support. Updated the interview guide and screenshots.
 
 Verification on 12 December 2026 used an isolated install with real MongoDB. All 32 unit tests, 7 integration tests and 15 Playwright cases passed, as did lint, type checking, production build, restart persistence and the production dependency audit. The browser imported and reloaded is-stream PR #17. Fixed test-script classification and PDF heading placement during review. The deployment check uses the pushed commit, CI, Vercel assets, Render readiness and the hosted smoke test. See [verification details](TESTING.md).
+
+## Sidebar and session controls
+
+Added a collapsible desktop sidebar, an animated mobile drawer, a visible hosted logout action, a confirmation for ending guest access and a profile page. The session timer uses the expiry returned by the server. Each new demo starts a separate two-hour guest workspace. Local single-user mode has no session to end. Reduced motion works through system preferences or a browser-local switch.
+
+Browser checks caught horizontal overflow during page entry and a keyboard focus restoration issue. Adjusted the animation origin and deferred focus restoration until the page is interactive. The hosted test now cancels and confirms guest logout, checks the old session loses access and starts a fresh demo.

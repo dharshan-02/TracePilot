@@ -78,6 +78,15 @@ test('private demo, source, graph, history, report and deletes stay isolated bet
     ...headers,
     Cookie: cookie(await api.post('/api/v1/auth/guest').set(headers).send({}).expect(201)),
   }
+  const session = (await api.get('/api/v1/auth/me').set(a).expect(200)).body.data.user
+  assert.equal(session.guest, true)
+  assert.ok(
+    session.expiresAt > Date.now() + 119 * 60000 && session.expiresAt <= Date.now() + 120 * 60000,
+  )
+  assert.equal(
+    (await api.get('/api/v1/auth/me').set(a)).body.data.user.expiresAt,
+    session.expiresAt,
+  )
   const seed = async (h: typeof a) =>
     (await api.post('/api/v1/repositories/demo').set(h).send({}).expect(201)).body.data._id
   const repo = await seed(a),

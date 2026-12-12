@@ -59,4 +59,4 @@ Errors use `{"success":false,"error":{"code":"...","message":"...","requestId":"
 
 ## Hosted sessions
 
-GET /api/v1/auth/me returns the mode and current user. POST /api/v1/auth/guest opens a two-hour private session. POST /api/v1/auth/register and /api/v1/auth/login accept email and password. POST /api/v1/auth/logout destroys the session. Hosted writes require the configured HTTPS origin and X-TracePilot-Client header. The other API routes use the session workspace.
+GET /api/v1/auth/me returns the mode and current user. For an active hosted session the user includes `expiresAt` in Unix milliseconds. Reading this endpoint does not extend the session. POST /api/v1/auth/guest opens a two-hour private session. POST /api/v1/auth/register and /api/v1/auth/login accept email and password. POST /api/v1/auth/logout destroys the session. Hosted writes require the configured HTTPS origin and X-TracePilot-Client header. The other API routes use the session workspace.

@@ -13,7 +13,7 @@ import { api, useRead } from '../lib/api'
 import { Failure, TraceMark } from './ui'
 import './access.css'
 
-type User = { name: string; guest: boolean }
+export type User = { name: string; guest: boolean; expiresAt?: number }
 type Access = { mode: 'local' | 'hosted'; user: User | null }
 type Action = 'guest' | 'login' | 'register' | 'logout'
 export const GuestContext = createContext(false)
@@ -22,7 +22,7 @@ import { TraceScene } from './TraceScene'
 export function AccessGate({
   children,
 }: {
-  children: (name?: string, logout?: () => void) => ReactNode
+  children: (user?: User, logout?: () => void, leaving?: boolean) => ReactNode
 }) {
   const cache = useQueryClient(),
     q = useRead<Access>('/auth/me')
@@ -83,9 +83,13 @@ export function AccessGate({
   if (q.data.user)
     return (
       <GuestContext.Provider value={q.data.user.guest}>
-        {children(q.data.user.name, () => {
-          void action('logout')
-        })}
+        {children(
+          q.data.user,
+          () => {
+            void action('logout')
+          },
+          busy === 'logout',
+        )}
         {error && (
           <div className="session-error">
             <Failure error={error} retry={() => void action('logout')} />
@@ -123,7 +127,7 @@ export function AccessGate({
               {busy === 'guest' ? 'Opening workspace…' : 'Try the demo'}
               <ArrowRight size={17} />
             </button>
-            <span>No sign-up · Private for 2 hours</span>
+            <span>2 hours per session · Restart anytime</span>
           </div>
           {error && demoError && <Failure error={error} />}
           <TraceScene labels />
