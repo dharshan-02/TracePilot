@@ -19,4 +19,4 @@
 | Access isolation | Expiring guests, account login, MongoDB sessions, origin checks, owner and quota controls | Browser sign-in and logout, scoped API tests, two-session production smoke test |
 | Independent understanding | WALKTHROUGH.md ties interview questions to actual code and reproducible fixture arithmetic | Demonstrate import evidence, reverse path, review calculation and history reopening |
 
-The [public demo](https://tracepilot-dharshan-02.vercel.app/) uses Vercel, Render and MongoDB Atlas. The repository also supports a single-user local workspace. See [verification](TESTING.md), [trade-offs](DECISIONS.md) and [limitations](LIMITATIONS.md).
+The [public demo](https://tracepilot-ks.vercel.app/) uses Vercel, Render and MongoDB Atlas. The repository also supports a single-user local workspace. See [verification](TESTING.md), [trade-offs](DECISIONS.md) and [limitations](LIMITATIONS.md).

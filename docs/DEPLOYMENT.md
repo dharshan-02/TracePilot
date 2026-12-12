@@ -12,7 +12,7 @@ The React application runs on Vercel. Its same-origin API and health routes forw
 
 ## GitHub sign-in
 
-Register a [GitHub OAuth app](https://github.com/settings/developers) with the production Vercel homepage and exact redirect URI `https://tracepilot-dharshan-02.vercel.app/api/v1/auth/github/callback`. Replace the hostname for a different deployment. Disable wildcard redirects. Set **GITHUB_CLIENT_ID** and **GITHUB_CLIENT_SECRET** in the Render backend environment, then deploy. Keep these separate from **GITHUB_TOKEN**, the optional public-read credential for repository browsing and imports. Never use VITE-prefixed values for these variables.
+Register a [GitHub OAuth app](https://github.com/settings/developers) with the production Vercel homepage and exact redirect URI `https://tracepilot-ks.vercel.app/api/v1/auth/github/callback`. Replace the hostname for a different deployment. Disable wildcard redirects. Set **GITHUB_CLIENT_ID** and **GITHUB_CLIENT_SECRET** in the Render backend environment, then deploy. Keep these separate from **GITHUB_TOKEN**, the optional public-read credential for repository browsing and imports. Never use VITE-prefixed values for these variables.
 
 Both client settings are needed for the GitHub option to appear. Sign in on the production origin and verify **My profile** shows your GitHub login. Browse your public projects through **Import repository**. GitHub sign-in creates a separate workspace even if an email account has the same email. Local single-user mode has no sign-in requirement.
 
