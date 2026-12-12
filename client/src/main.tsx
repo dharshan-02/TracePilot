@@ -1,6 +1,6 @@
 import {
   StrictMode,
-  useContext,
+  useRef,
   useEffect,
   useState,
   lazy,
@@ -21,6 +21,9 @@ import {
   History as HistoryIcon,
   LayoutDashboard,
   Menu,
+  LogOut,
+  PanelLeft,
+  ChevronUp,
   Monitor,
   Network,
   CircleUserRound,
@@ -28,8 +31,9 @@ import {
   X,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
-import { AccessGate, GuestContext } from './components/Access'
-import { TraceMark, Empty } from './components/ui'
+import { AccessGate, type User } from './components/Access'
+import { Profile, SessionTime, useMotionPreference } from './features/Profile'
+import { TraceMark, Empty, Modal } from './components/ui'
 import { Overview } from './features/Overview'
 import { Repositories, RepositoryDetail } from './features/Repositories'
 
@@ -47,14 +51,34 @@ const pages = [
   { path: '/analysis', name: 'Change analysis', icon: GitCompareArrows },
   { path: '/history', name: 'History', icon: HistoryIcon },
 ]
-function Shell({ name, logout }: { name?: string; logout?: () => void }) {
-  const guest = useContext(GuestContext)
+function Shell({ user, logout, leaving }: { user?: User; logout?: () => void; leaving?: boolean }) {
+  const name = user?.name,
+    guest = user?.guest
+  const motion = useMotionPreference()
+  const [collapsed, setCollapsed] = useState(false)
+  const [confirmExit, setConfirmExit] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  function requestLogout() {
+    setOpen(false)
+    if (guest) setConfirmExit(true)
+    else logout?.()
+  }
+  function closeDrawer() {
+    setOpen(false)
+    // Restore focus after React removes inert from the main content.
+    window.requestAnimationFrame(() => toggle.current?.focus())
+  }
   const { pathname } = useLocation(),
     [open, setOpen] = useState(false)
-  const active = pathname.startsWith('/reports')
-    ? 'Change analysis'
-    : (pages.find((p) => (p.path === '/' ? pathname === '/' : pathname.startsWith(p.path)))?.name ??
-      'Page')
+  const profileTitle = guest ? 'Demo session' : 'My profile'
+  const active =
+    pathname === '/profile' && user
+      ? profileTitle
+      : pathname.startsWith('/reports')
+        ? 'Change analysis'
+        : (pages.find((p) => (p.path === '/' ? pathname === '/' : pathname.startsWith(p.path)))
+            ?.name ?? 'Page')
   const health = useQuery({
     queryKey: ['health'],
     queryFn: async () => {
@@ -71,25 +95,46 @@ function Shell({ name, logout }: { name?: string; logout?: () => void }) {
   }, [active, pathname])
   useEffect(() => {
     if (!open) return
+    closeButton.current?.focus()
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') closeDrawer()
     }
+    const screen = window.matchMedia('(max-width: 800px)')
+    const reset = () => setOpen(false)
     window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    screen.addEventListener('change', reset)
+    return () => {
+      window.removeEventListener('keydown', key)
+      screen.removeEventListener('change', reset)
+    }
   }, [open])
   return (
-    <div className="shell">
+    <div className={'shell' + (collapsed ? ' folded' : '') + (open ? ' drawer-visible' : '')}>
       <a className="skip" href="#main">
         Skip to content
       </a>
-      {open && (
-        <button className="scrim" aria-label="Close navigation" onClick={() => setOpen(false)} />
-      )}
-      <aside className={'sidebar ' + (open ? 'opened' : '')}>
-        <Link className="brand" to="/" onClick={() => setOpen(false)}>
-          <TraceMark />
-          TracePilot
-        </Link>
+      <button
+        className="scrim"
+        aria-label="Dismiss navigation"
+        tabIndex={-1}
+        aria-hidden={!open}
+        onClick={closeDrawer}
+      />
+      <aside id="navigation-panel" className={'sidebar ' + (open ? 'opened' : '')}>
+        <div className="sidebar-brand">
+          <Link className="brand" to="/" onClick={() => setOpen(false)}>
+            <TraceMark />
+            TracePilot
+          </Link>
+          <button
+            ref={closeButton}
+            className="mobile-toggle"
+            aria-label="Close navigation"
+            onClick={closeDrawer}
+          >
+            <X size={18} />
+          </button>
+        </div>
         <div className="workspace-card">
           <span className="workspace-icon">
             <SquareTerminal size={18} />
@@ -98,7 +143,11 @@ function Shell({ name, logout }: { name?: string; logout?: () => void }) {
             <strong>
               {guest ? 'Demo workspace' : name ? 'Private workspace' : 'Local workspace'}
             </strong>
-            <small>{guest ? '2-hour session' : name ? 'Personal account' : 'Engineering'}</small>
+            {guest ? (
+              <SessionTime expiresAt={user?.expiresAt} />
+            ) : (
+              <small>{name ? 'Personal account' : 'Engineering'}</small>
+            )}
           </span>
           <Monitor size={14} />
         </div>
@@ -121,19 +170,74 @@ function Shell({ name, logout }: { name?: string; logout?: () => void }) {
             </NavLink>
           ))}
         </nav>
-        <div className="sidebar-foot">
-          <span className="workspace-icon">
-            <Command size={17} />
-          </span>
-          <span>
-            <strong>TracePilot</strong>
-            <small>{name ? 'Hosted edition' : 'Local edition'}</small>
-          </span>
-        </div>
+        {user && logout ? (
+          <div className="sidebar-session">
+            <NavLink
+              to="/profile"
+              className="profile-link"
+              onClick={() => setOpen(false)}
+              aria-label={profileTitle}
+            >
+              <span className="avatar">{user.name.slice(0, 1).toUpperCase()}</span>
+              <span>
+                <strong>{profileTitle}</strong>
+                <small>{name}</small>
+              </span>
+              <ChevronUp size={14} />
+            </NavLink>
+            <button className="sidebar-logout" disabled={leaving} onClick={requestLogout}>
+              <LogOut size={16} />
+              {leaving ? 'Logging out…' : 'Log out'}
+            </button>
+          </div>
+        ) : (
+          <div className="sidebar-foot">
+            <span className="workspace-icon">
+              <Command size={17} />
+            </span>
+            <span>
+              <strong>TracePilot</strong>
+              <small>Local edition</small>
+            </span>
+          </div>
+        )}
       </aside>
-      <div className="main-wrap">
+      {confirmExit && (
+        <Modal title="Leave this demo?" close={() => setConfirmExit(false)}>
+          <p>
+            You won’t be able to reopen these guest reports. Download any you need before leaving.
+            You can start a fresh demo anytime.
+          </p>
+          <div className="actions">
+            <button autoFocus onClick={() => setConfirmExit(false)}>
+              Stay in demo
+            </button>
+            <button
+              className="primary"
+              onClick={() => {
+                setConfirmExit(false)
+                logout?.()
+              }}
+            >
+              End demo
+            </button>
+          </div>
+        </Modal>
+      )}
+      <div className="main-wrap" inert={open}>
         <header className="topbar">
           <button
+            className="sidebar-toggle"
+            aria-controls="navigation-panel"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            <PanelLeft size={17} />
+          </button>
+          <button
+            ref={toggle}
+            aria-controls="navigation-panel"
             className="mobile-toggle"
             aria-label="Toggle navigation"
             aria-expanded={open}
@@ -178,7 +282,22 @@ function Shell({ name, logout }: { name?: string; logout?: () => void }) {
                     This workspace expires after two hours. Download reports before signing out.
                   </small>
                 )}
-                <button className="compact" onClick={logout}>
+                <Link
+                  to="/profile"
+                  className="textlink"
+                  onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}
+                >
+                  {profileTitle}
+                  <ChevronRight size={14} />
+                </Link>
+                <button
+                  className="compact"
+                  disabled={leaving}
+                  onClick={(e) => {
+                    e.currentTarget.closest('details')?.removeAttribute('open')
+                    requestLogout()
+                  }}
+                >
                   Sign out
                 </button>
               </div>
@@ -195,6 +314,7 @@ function Shell({ name, logout }: { name?: string; logout?: () => void }) {
               <Route path="/analysis" element={<Analysis />} />
               <Route path="/reports/:id" element={<ReportPage />} />
               <Route path="/history" element={<History />} />
+              {user && <Route path="/profile" element={<Profile user={user} motion={motion} />} />}
               <Route
                 path="*"
                 element={
@@ -245,7 +365,9 @@ createRoot(document.getElementById('root')!).render(
     <Boundary>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          <AccessGate>{(name, logout) => <Shell name={name} logout={logout} />}</AccessGate>
+          <AccessGate>
+            {(user, logout, leaving) => <Shell user={user} logout={logout} leaving={leaving} />}
+          </AccessGate>
         </BrowserRouter>
       </QueryClientProvider>
     </Boundary>

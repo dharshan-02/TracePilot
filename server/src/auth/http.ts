@@ -81,7 +81,10 @@ export function publicAuth(secret: string) {
       success: true,
       data: {
         mode: 'hosted',
-        user: id && id.expires > Date.now() ? { name: id.name, guest: id.guest } : null,
+        user:
+          id && id.expires > Date.now()
+            ? { name: id.name, guest: id.guest, expiresAt: id.expires }
+            : null,
       },
     })
   })
