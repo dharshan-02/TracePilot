@@ -205,10 +205,17 @@ test('OAuth binds single-use state and PKCE to a session and persists a stable o
     }),
   )
   const callback = '/api/v1/auth/github/callback'
+  await client
+    .post('/api/v1/auth/github')
+    .set({ ...headers, Origin: 'https://preview.example.org' })
+    .send({})
+    .expect(403)
+  assert.equal(calls, 0)
   async function authorize() {
     const start = await client.post('/api/v1/auth/github').set(headers).send({}).expect(200)
     const url = new URL(start.body.data.url)
     assert.equal(url.origin, 'https://github.com')
+    assert.equal(url.searchParams.get('redirect_uri'), origin + callback)
     assert.equal(url.searchParams.get('scope'), '')
     assert.equal(url.searchParams.get('code_challenge_method'), 'S256')
     challenge = url.searchParams.get('code_challenge')!

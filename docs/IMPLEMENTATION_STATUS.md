@@ -65,3 +65,7 @@ Browser checks caught horizontal overflow during page entry and a keyboard focus
 2. Added public repository discovery by owner or name, branch selection and open or closed pull request selection. Manual reference entry remains available.
 3. Reworked Overview with a guided sample comparison and clearer choices for guest and signed-in reviewers.
 4. Verified the local build with 64 automated tests, a process restart and live GitHub picker imports. See [verification](TESTING.md). Release gates are the protected branch checks, deployment readiness, hosted workflow checks and live OAuth verification.
+
+## Assessment verification · 12 December 2026
+
+Reviewed the committed application using the Code0 extension's local indexer and added regression assertions for traversal order, OAuth origin and redirect handling, and report persistence and deletion. All 35 unit, 8 integration and 21 browser tests passed with lint, type checking, build, restart persistence and the production dependency audit. On the new production domain, verified guest isolation, login, picker discovery, PR import, saved history and all three download formats. See [review evidence](TESTING.md#ai-tools).
