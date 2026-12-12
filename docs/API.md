@@ -1,0 +1,49 @@
+# Local REST API
+
+The SPA and production API share one loopback origin. Prefix the routes below with `/api/v1`. Every mutation requires `X-TracePilot-Client: workspace`. Send JSON bodies using `Content-Type: application/json`. IDs are 24 lowercase hexadecimal MongoDB ObjectIds. Resource payloads use `_id` as their public identifier.
+
+| Method | Route | Result |
+|---|---|---|
+| GET | `/health` outside the prefix | 200 with `{"ready":true}` for a connected API, 503 during startup or disconnection |
+| GET | `/dashboard` | Ready repositories, sum of latest revision file counts, report count, reports scored at least 60, five recent summaries |
+| GET | `/import-limits` | Active GitHub file, byte and request-rate ceilings |
+| POST | `/repositories/demo` | 201 with the indexed sample. Repeats return the existing ready resource. |
+| POST | `/repositories/import` | 201 when both public revisions are completely fetched and indexed |
+| GET | `/repositories` | Page of repositories with status, provider, revision/file/warning counts |
+| GET | `/repositories/:repoId` | One repository including failed/indexing state |
+| GET | `/repositories/:repoId/snapshots` | Revisions in import order with immutable identifiers and index statistics |
+| GET | `/snapshots/:snapshotId/graph` | File nodes, directed edges and snapshot coverage summary |
+| GET | `/snapshots/:snapshotId/files` | Searchable paginated file metadata |
+| GET | `/snapshots/:snapshotId/file?path=...` | Bounded source, diagnostics, incoming/outgoing edges and evidence |
+| POST | `/repositories/:repoId/analyses` | 201 with the completed immutable report |
+| GET | `/analyses` | Paginated, searchable history summaries. Optional repositoryId and order=newest or oldest. |
+| GET | `/analyses/:analysisId` | Full saved result, metrics, risk factors, change list, predecessor evidence and ranked tests |
+| GET | `/analyses/:analysisId/graph` | Union nodes and edges with baseline/target/both membership. Join node paths to the saved change/impact rows. |
+| GET | `/analyses/:analysisId/diff?path=...` | Line chunks of kind context, added or removed for a changed path |
+| DELETE | `/analyses/:analysisId` | 204 after report deletion |
+| DELETE | `/repositories/:repoId` | 204 after cascading cleanup |
+
+Paginated endpoints accept `page` (1–10,000), `limit` (1–200, default 30) and literal search `q` (up to 128 characters). Results use `{items,total,page,limit}`. Snapshot arrays have at most three entries for the demo and two per GitHub import. Analysis detail combines the bounded changes, impact and tests collections in one response. The UI confirms deletions.
+
+## Example requests
+
+```sh
+curl -X POST http://127.0.0.1:4000/api/v1/repositories/demo -H "X-TracePilot-Client: workspace"
+curl http://127.0.0.1:4000/api/v1/repositories
+```
+
+For import, POST a body such as the following to `/repositories/import`.
+
+```json
+{"repository":"sindresorhus/is-stream","baseRef":"v3.0.0","targetRef":"v4.0.0"}
+```
+
+For analysis, copy two different IDs from the selected repository's snapshots endpoint. The placeholders below represent those returned IDs.
+
+```json
+{"baselineSnapshotId":"<baseline ID>","targetSnapshotId":"<target ID>","title":"Session expiry review"}
+```
+
+Successful JSON responses wrap the endpoint payload in `{"success":true,"data":...}`. For example, the demo's `data.result.metrics` is `{"changed":1,"direct":1,"indirect":2,"tests":2}` for Baseline → Session expiry. Direct and indirect counts in this summary refer to unchanged production files.
+
+Errors use `{"success":false,"error":{"code":"...","message":"...","requestId":"..."}}`. Field validation may include a `details` array with field and message. The request ID also appears in the response headers. Invalid IDs/bodies/pairs return 400. Local access violations return 403, missing resources 404, duplicates/busy states 409, large API bodies 413, unsupported source/diff bounds 422, rate limits 429, upstream failures 502, and DB disconnection 503. Unexpected failures return a sanitized 500.

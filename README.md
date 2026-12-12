@@ -1,0 +1,77 @@
+# TracePilot
+
+Understand the impact before you ship. TracePilot helps a code reviewer trace a JavaScript or TypeScript change through the files that import it. A saved review combines the source diff, direct and indirect dependents, a reproducible priority score, and existing tests worth inspecting.
+
+![TracePilot overview with a saved checkout review](docs/images/overview.png)
+
+## Run locally
+
+Use Node 22.13+ on the 22.x line, or Node 24+, npm, and a real MongoDB server. The project was built and exercised on Windows with Node 26.14.0, npm 11.21.3, MongoDB 8.2 locally and MongoDB Atlas.
+
+1. Install the locked workspaces with `npm ci`.
+2. On a new checkout, copy `.env.example` to `.env` at the repository root. On this prepared workspace, the ignored local configuration already points to Atlas.
+3. Use the default URI with a running local MongoDB service or start the supplied database with `docker compose up -d mongo`. For Atlas, put a database-specific URI in `MONGODB_URI`, percent-encode password characters and permit your machine's IP in Atlas. Keep the URI server-side.
+4. Run `npm run build`, then `npm start`. Open [TracePilot on port 4000](http://127.0.0.1:4000).
+5. For development, stop the production server and run `npm run dev`. Open [Vite on port 5173](http://127.0.0.1:5173). Vite proxies the API to port 4000.
+
+Run one API process per database. Use a dedicated database named in the URI. The server binds to IPv4 loopback and serves the compiled SPA and API from the same origin. This assessment build is a single-user local application. Public hosting requires authentication, ownership checks and a different deployment boundary.
+
+## Five-minute demonstration
+
+1. Select **Load demo** from Overview or Repositories. The server indexes ten original source files in each of three checkout revisions. Loading the sample again reuses the same snapshots.
+2. In **Dependency explorer**, select the baseline and find `src/middleware/auth.ts`. Inspect the import of `../auth/session`, its source line, and the two route importers. Use List view for keyboard navigation.
+3. In **Change analysis**, compare **Baseline** with **Session expiry**. Run the analysis. The single modified module has one direct and two indirect production dependents. Select the account route to follow its two-hop path.
+4. Inspect the line diff, weighted factors and recommended session and account tests. The score is 38/100 for this fixture. The separate price-formatting comparison reaches the catalog files instead.
+5. Open **History**, refresh, and reopen the saved comparison. Restart Express with the same MongoDB URI to retrieve it again. Deleting a report preserves snapshots. Deleting a repository cascades through all its stored data after confirmation.
+
+![Real session-expiry report](docs/images/session-review.png)
+
+## Public repository import
+
+Enter a public `owner/repo` or canonical GitHub HTTPS URL and two distinct branch, tag or commit refs. The adapter resolves both to immutable SHAs, fetches regular Git blobs, and indexes UTF-8 JS, JSX, TS, TSX, MJS and CJS source. The live verification compared `sindresorhus/is-stream` at `v3.0.0` and `v4.0.0`. Fetching consumes GitHub REST requests. The demo works without GitHub access.
+
+Default ceilings per revision are 200 files, 128 KiB per file, 5 MiB total, and 10,000 directed edges. The app rejects incomplete trees and oversized imports and shows parser diagnostics and unresolved relative imports separately. Configure an optional server-side `GITHUB_TOKEN` for a larger API allowance. Use the same slug to retry a failed import. Replacing the revisions of a ready import requires explicit repository deletion, which also removes its reports.
+
+## Implementation
+
+| Area | Code | Responsibility |
+|---|---|---|
+| React + Vite | `client/src/features`, `components`, `lib` | Overview, repositories, interactive graph/list, review inspector and history. React Router handles navigation and TanStack Query caches API responses. |
+| Express + Node | `server/src/app.ts`, `server.ts` | Local HTTP boundary, Zod validation, structured errors, readiness and startup/shutdown |
+| MongoDB + Mongoose | `server/src/db` | Indexed source records, import edges, snapshot metadata, immutable review results and retryable cleanup |
+| Pure analysis | `server/src/analysis` | TypeScript AST parsing, path resolution, diff, deterministic reverse traversal, scoring and test ranking |
+| Provider and demo | `server/src/github`, `fixtures` | Immutable GitHub revisions or original text fixtures enter the same indexing path |
+| Verification | `server/tests`, `tests`, `.github/workflows` | Unit, database, browser and process-restart checks |
+
+```mermaid
+flowchart LR
+  Browser[React workspace] --> API[Express API]
+  API --> Services[Workspace service]
+  Services --> Provider[GitHub or demo revisions]
+  Services --> Engine[AST / diff / impact]
+  Services <--> DB[(MongoDB)]
+```
+
+An edge A → B means A imports B. When B changes, reverse breadth-first traversal discovers its importers. Traversal starts at every change and includes dependencies from both revisions so deleted modules retain baseline evidence. A predecessor per affected path reconstructs one shortest chain. The test view ranks existing target files using graph and filename evidence. Imported source and tests are treated as text.
+
+Review priority uses `heuristic-v1`. The rounded score combines dependency reach (35%), source-line volume (25%), critical paths (20%), and the test recommendation gap (20%). Syntax diagnostics can suppress scoring. See the complete [algorithm and storage design](docs/ARCHITECTURE.md).
+
+## Verification and handoff
+
+```sh
+npm ci
+npm run lint
+npm run typecheck
+npm run test:unit
+npm run test:integration
+npm run build
+npx playwright install chromium
+npm run test:e2e
+node tests/verify-runtime.mjs
+```
+
+Integration, browser and restart tests use a running MongoDB instance on loopback with generated test database names. Set `TEST_MONGODB_URI` to another dedicated test server if needed. Playwright can use installed Microsoft Edge with `PLAYWRIGHT_CHANNEL=msedge`. The optional live check is `node tests/verify-runtime.mjs --github`.
+
+The verified run passed 24 unit tests, 4 real MongoDB integration tests and 6 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
+
+The checkout fixture, trace mark and interface were created for this assessment. Codex assisted with implementation, testing and documentation. The installed Frigga Code0 extension was used in VS Code during development. Exact activities are recorded in [development and verification notes](docs/TESTING.md). This workspace contains the local Git project and CI workflow. Remote publication and deployment are separate submission steps.

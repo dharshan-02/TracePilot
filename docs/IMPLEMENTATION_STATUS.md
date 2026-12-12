@@ -1,0 +1,29 @@
+# Implementation status
+
+## Implementation plan (initial inspection)
+1. Establish workspaces, configuration, loopback server and React shell.
+2. Implement AST indexing, snapshot diffs, reverse traversal, risk and test ranking with fixture tests.
+3. Persist indexes and reports in MongoDB. Verify the API using a fresh test database.
+4. Connect the React overview, repository detail, explorer, comparison and history.
+5. Add bounded public GitHub import and verify upstream error handling.
+6. Exercise desktop and mobile flows, deletion and recovery.
+7. Build, restart against persisted data, document evidence and hand off.
+
+Workspace inspection complete. The original specification is the only pre-existing project file. Node 26.14.0, npm 11.21.3, VS Code with frigga.code0 2.3.0 and a local MongoDB installation are present. No pre-existing Git repository. Local single-user deployment selected. Verification pending.
+## Mid-build verification (11 December)
+The TypeScript AST parser, checkout revisions, bounded line diff, reverse BFS, risk factors, test ranking, GitHub adapter, MongoDB models, local API and React screens are implemented. The engine/adapter suite passed 20 tests. The isolated MongoDB API suite passed 3 workflows including reconnection, negative cases and partial-import retry. Atlas authentication and ping succeeded. Code0 2.3.0 activated in a VS Code extension host with impact.ts open and completed its inline blame and Functions commands. Browser testing, restart verification and final documentation are in progress.
+
+## Final verification (12 December)
+
+All four MERN layers are implemented. The local product includes both sample comparisons, public GitHub import, graph and source inspection, real diffs, impact paths, risk factors, test recommendations, history, deletion and failure recovery.
+
+- Final locked install, lint, typecheck and server/client production build passed.
+- 24 unit, 4 real MongoDB integration and 6 desktop/mobile browser tests passed with no skips.
+- A public import from GitHub succeeded and produced a saved comparison. Restarting Express preserved an immutable report.
+- The Atlas-backed application was restarted and the same saved session-expiry report reopened. Direct database verification found 3 snapshots, 30 file records, 24 dependency records and 1 saved report for the fixture.
+- The running app is available on loopback port 4000. The credential is in the ignored root .env file.
+- Remaining external steps are owner-controlled GitHub publication and any employer-specific submission. Authentication for a public writable service and optional enhancements are outside this local build.
+
+See [actual commands and debugging evidence](TESTING.md), [assessment mapping](ASSESSMENT_CHECKLIST.md) and [interview walkthrough](WALKTHROUGH.md).
+
+A fresh export of the tracked project passed npm ci, production build and a real MongoDB process-restart check without the private local environment. Verified all 35 local documentation links.

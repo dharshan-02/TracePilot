@@ -1,0 +1,119 @@
+import { test, expect, type Page } from '@playwright/test'
+test.afterEach(async ({ request, baseURL }) => {
+  if (baseURL !== 'http://127.0.0.1:4197') throw new Error('Expected isolated test server')
+  const response = await request.get('/api/v1/repositories')
+  for (const repo of (await response.json()).data.items) {
+    await request.delete('/api/v1/repositories/' + repo._id, {
+      headers: { 'x-tracepilot-client': 'workspace' },
+    })
+  }
+})
+async function navigate(page: Page, label: string) {
+  const menu = page.getByRole('button', { name: 'Toggle navigation' })
+  if (await menu.isVisible()) await menu.click()
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: label, exact: true })
+    .click()
+}
+async function noOverflow(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+}
+test('empty workspace → index → explore → compare → saved evidence → reload → confirmed deletion', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  await page.goto('/')
+  await expect(page.getByText('No analyses yet')).toBeVisible()
+  await expect(page.getByText('Database online')).toBeVisible()
+  await noOverflow(page)
+  await page.getByRole('button', { name: 'Load demo', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Change analysis', exact: true })).toBeVisible()
+  await navigate(page, 'Dependency explorer')
+  await page.locator('.react-flow__node').filter({ hasText: 'session.ts' }).first().click()
+  await expect(page.locator('.inspector .filepath')).toHaveText('src/auth/session.ts')
+  await page.getByRole('textbox', { name: 'Find a file' }).fill('middleware/auth')
+  await page.getByRole('button', { name: 'src/middleware/auth.ts', exact: true }).first().click()
+  await expect(page.getByText('L1 · import ../auth/session', { exact: true })).toBeVisible()
+  await page.getByText('View source', { exact: true }).click()
+  await expect(page.locator('pre')).toContainText('sessionActive')
+  await page.getByRole('button', { name: 'List view' }).click()
+  await expect(page.getByRole('textbox', { name: 'Find graph file' })).toBeVisible()
+  await noOverflow(page)
+  await navigate(page, 'Change analysis')
+  await page.getByRole('button', { name: 'Run analysis' }).click()
+  await expect(page.getByRole('heading', { name: 'Session expiry review' })).toBeVisible()
+  await expect(page.getByText('Moderate', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Line diff')).toContainText('Number.isFinite')
+  await page.getByRole('button', { name: 'Impact paths', exact: true }).click()
+  await page.getByRole('button', { name: 'src/routes/account.ts', exact: true }).click()
+  await expect(page.getByText('Distance 2 to changed file')).toBeVisible()
+  await page.getByRole('button', { name: 'Inspect import evidence' }).click()
+  await expect(page.getByRole('heading', { name: 'File inspector' })).toBeVisible()
+  await page.getByRole('button', { name: 'Recommended tests', exact: true }).click()
+  await expect(
+    page.getByRole('button', { name: 'tests/session.test.ts', exact: true }),
+  ).toBeVisible()
+  await expect(
+    page
+      .locator('.evidence-row')
+      .getByRole('button', { name: 'tests/account.test.ts', exact: true }),
+  ).toBeVisible()
+  await noOverflow(page)
+  const reportUrl = page.url()
+  await navigate(page, 'History')
+  await page.reload()
+  await page.getByRole('link', { name: 'Session expiry review' }).click()
+  await expect(page).toHaveURL(reportUrl)
+  await navigate(page, 'History')
+  await page.getByRole('button', { name: 'Delete report' }).click()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('button', { name: 'Delete report' }).click()
+  await page.getByRole('button', { name: 'Confirm deletion' }).click()
+  await expect(page.getByRole('heading', { name: 'No saved reports' })).toBeVisible()
+  await navigate(page, 'Repositories')
+  await page.getByRole('link', { name: /tracepilot\/checkout-api/ }).click()
+  await page.getByRole('button', { name: 'Delete repository' }).click()
+  await page.getByRole('button', { name: 'Confirm deletion' }).click()
+  await expect(page.getByText('Your library is empty')).toBeVisible()
+  expect(errors).toEqual([])
+})
+test('import validation preserves input, keyboard dismisses dialog, failed read can recover', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Import repository' }).click()
+  await page.getByLabel('GitHub repository').fill('https://example.com/wrong')
+  await page.getByLabel('Baseline ref').fill('v1')
+  await page.getByLabel('Target ref').fill('main')
+  await page.getByRole('button', { name: 'Import revisions' }).click()
+  await expect(page.getByRole('alert')).toContainText('Enter a GitHub')
+  await expect(page.getByLabel('Baseline ref')).toHaveValue('v1')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.route('**/api/v1/repositories?*', (route) => route.abort())
+  await navigate(page, 'Repositories')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.unroute('**/api/v1/repositories?*')
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByText('Your library is empty')).toBeVisible()
+})
+
+test('price revision produces a distinct catalog report', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Load demo', exact: true }).click()
+  await page
+    .getByLabel('Target revision', { exact: false })
+    .selectOption({ label: 'Price formatting' })
+  await page.getByRole('button', { name: 'Run analysis' }).click()
+  await expect(page.getByRole('heading', { name: 'Price formatting review' })).toBeVisible()
+  await expect(page.getByLabel('Line diff')).toContainText('Math.round')
+  await page.getByRole('button', { name: 'Recommended tests', exact: true }).click()
+  await expect(
+    page.getByRole('button', { name: 'tests/catalog.test.ts', exact: true }),
+  ).toBeVisible()
+})

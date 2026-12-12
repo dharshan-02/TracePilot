@@ -1,0 +1,182 @@
+import { before, after, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import mongoose from 'mongoose'
+import request from 'supertest'
+import { makeApp } from '../../src/app.js'
+import { prepareModels, Repo, Snapshot, File, Dependency, Analysis } from '../../src/db/models.js'
+import { storeRepository, recoverInterrupted } from '../../src/db/workspace.js'
+import { demoRevisions } from '../../src/fixtures/demo.js'
+process.env.NODE_ENV = 'test'
+const name = 'tracepilot_test_' + randomUUID().replaceAll('-', '')
+const api = request(makeApp()),
+  header = { 'x-tracepilot-client': 'workspace' }
+const uri = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017'
+before(async () => {
+  await mongoose.connect(uri, { dbName: name, serverSelectionTimeoutMS: 5000 })
+  await prepareModels()
+})
+after(async () => {
+  if (mongoose.connection.name === name && /^tracepilot_test_[a-f0-9]{32}$/.test(name))
+    await mongoose.connection.dropDatabase()
+  await mongoose.disconnect()
+})
+test('database lifecycle, source evidence, immutable history and cascading deletes', async () => {
+  await api.get('/health').expect(200)
+  const demo = await api.post('/api/v1/repositories/demo').set(header).expect(201)
+  const repo = demo.body.data._id,
+    root = '/api/v1/repositories/' + repo
+  assert.equal((await api.post('/api/v1/repositories/demo').set(header)).body.data._id, repo)
+  assert.equal(await File.countDocuments(), 30)
+  assert.equal(await Dependency.countDocuments(), 24)
+  const snaps = (await api.get(root + '/snapshots').expect(200)).body.data
+  const base = snaps[0]._id,
+    target = snaps[1]._id
+  const graph = (await api.get('/api/v1/snapshots/' + base + '/graph')).body.data
+  assert.equal(graph.nodes.length, 10)
+  assert.equal(graph.edges.length, 8)
+  assert.equal(graph.nodes[0].content, undefined)
+  const file = (
+    await api.get('/api/v1/snapshots/' + base + '/file').query({ path: 'src/middleware/auth.ts' })
+  ).body.data
+  assert.equal(file.imports[0].evidence[0].line, 1)
+  assert.equal(file.importers.length, 2)
+  assert.equal(
+    (await api.get('/api/v1/snapshots/' + base + '/files').query({ q: 'session', limit: 1 })).body
+      .data.total,
+    2,
+  )
+  const report = (
+    await api
+      .post(root + '/analyses')
+      .set(header)
+      .send({ baselineSnapshotId: base, targetSnapshotId: target })
+      .expect(201)
+  ).body.data
+  const detail = '/api/v1/analyses/' + report._id
+  assert.equal(
+    (await api.get(detail + '/diff').query({ path: 'src/auth/session.ts' })).body.data.parts.some(
+      (p: { kind: string }) => p.kind === 'added',
+    ),
+    true,
+  )
+  assert.equal((await api.get(detail + '/graph')).body.data.edges[0].presence, 'both')
+  await mongoose.disconnect()
+  await api.get('/health').expect(503)
+  await api.get('/api/v1/dashboard').expect(503)
+  await mongoose.connect(uri, { dbName: name })
+  assert.deepEqual((await api.get(detail).expect(200)).body.data.result.metrics, {
+    changed: 1,
+    direct: 1,
+    indirect: 2,
+    tests: 2,
+  })
+  assert.equal((await api.get('/api/v1/analyses?q=Session')).body.data.total, 1)
+  assert.equal((await api.get('/api/v1/dashboard')).body.data.files, 10)
+  await api
+    .post(root + '/analyses')
+    .set(header)
+    .send({ baselineSnapshotId: base, targetSnapshotId: base })
+    .expect(400)
+  await api
+    .post(root + '/analyses')
+    .set(header)
+    .send({ baselineSnapshotId: base, targetSnapshotId: new mongoose.Types.ObjectId() })
+    .expect(400)
+  await api.delete(detail).set(header).expect(204)
+  await api.get(detail).expect(404)
+  await api
+    .post(root + '/analyses')
+    .set(header)
+    .send({ baselineSnapshotId: base, targetSnapshotId: target })
+    .expect(201)
+  await api.delete(root).set(header).expect(204)
+  for (const model of [Repo, Snapshot, File, Dependency, Analysis])
+    assert.equal(await mongoose.connection.collection(model.collection.name).countDocuments(), 0)
+})
+test('input errors, local origin, malformed requests and database invariants', async () => {
+  await api.get('/api/v1/repositories/nope').expect(400)
+  await api.get('/api/v1/repositories/' + new mongoose.Types.ObjectId()).expect(404)
+  await api.get('/api/v1/repositories?limit=201').expect(400)
+  await api
+    .post('/api/v1/repositories/import')
+    .set(header)
+    .send({ repository: 'bad', baseRef: 'a', targetRef: 'b' })
+    .expect(400)
+  await api
+    .post('/api/v1/repositories/demo')
+    .set(header)
+    .set('content-type', 'application/json')
+    .send('{')
+    .expect(400)
+  await api
+    .post('/api/v1/repositories/demo')
+    .set(header)
+    .send({ large: 'a'.repeat(17000) })
+    .expect(413)
+  await api.post('/api/v1/repositories/demo').expect(403)
+  await api
+    .post('/api/v1/repositories/demo')
+    .set(header)
+    .set('origin', 'https://example.com')
+    .expect(403)
+  await api.get('/health').set('Host', 'example.com').expect(403)
+  await api.get('/api/missing').expect(404)
+  const repo = await storeRepository('acme/cart', 'github', async () => demoRevisions())
+  await assert.rejects(
+    storeRepository('acme/cart', 'github', async () => demoRevisions()),
+    /already indexed/,
+  )
+  await assert.rejects(
+    Repo.create({ slug: repo.slug, name: repo.name, provider: 'github', status: 'ready' }),
+    { code: 11000 },
+  )
+})
+test('failed imports cannot be analyzed and retry clears partial records', async () => {
+  const revisions = demoRevisions()
+  await assert.rejects(
+    storeRepository('acme/retry', 'github', async () => [
+      revisions[0],
+      { ...revisions[1], files: [{ path: '../x.ts', content: '' }] },
+    ]),
+  )
+  const failed = await Repo.findOne({ slug: 'acme/retry' }).orFail()
+  assert.equal(failed.status, 'failed')
+  await api.get('/api/v1/repositories/' + failed._id + '/snapshots').expect(409)
+  const retried = await storeRepository('acme/retry', 'github', async () => revisions)
+  assert.equal(retried.status, 'ready')
+  assert.equal(await Snapshot.countDocuments({ repositoryId: retried._id }), 3)
+  retried.status = 'deleting'
+  await retried.save()
+  await recoverInterrupted()
+  assert.equal(await Snapshot.countDocuments({ repositoryId: retried._id }), 0)
+})
+test('overlapping seed requests have a single writer and a repeat read is idempotent', async () => {
+  let release!: () => void, entered!: () => void
+  const gate = new Promise<void>((r) => {
+      release = r
+    }),
+    started = new Promise<void>((r) => {
+      entered = r
+    })
+  const first = storeRepository('demo/concurrent', 'demo', async () => {
+    entered()
+    await gate
+    return demoRevisions()
+  })
+  await started
+  try {
+    await assert.rejects(
+      storeRepository('demo/concurrent', 'demo', async () => demoRevisions()),
+      { code: 'BUSY' },
+    )
+  } finally {
+    release()
+  }
+  const repo = await first
+  const repeated = await storeRepository('demo/concurrent', 'demo', async () => {
+    throw Error('must reuse ready snapshots')
+  })
+  assert.equal(String(repo._id), String(repeated._id))
+  assert.equal(await Snapshot.countDocuments({ repositoryId: repo._id }), 3)
+})

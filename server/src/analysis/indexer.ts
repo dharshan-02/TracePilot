@@ -1,0 +1,143 @@
+import ts from 'typescript'
+import { createHash } from 'node:crypto'
+import { posix } from 'node:path'
+import { limits } from '../config.js'
+import { Problem } from '../lib/errors.js'
+export const extensions = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']
+const excluded =
+  /(^|\/)(?:node_modules|vendor|dist|build|coverage|\.git|\.next|\.env[^/]*|credentials?|secrets?|private[-_]key)(?:[./]|$)|(?:\.min|\.bundle|\.generated|\.d)\.[^.]+$/i
+export function eligible(path: string) {
+  return (
+    path.length <= limits.path &&
+    !path.includes('\\') &&
+    !Array.from(path).some((c) => c.charCodeAt(0) < 32) &&
+    !path.split('/').some((s) => !s || s === '.' || s === '..') &&
+    !excluded.test(path) &&
+    extensions.includes(posix.extname(path))
+  )
+}
+export const isTest = (path: string) =>
+  /(^|\/)(__tests__|tests?)(\/|$)|\.(test|spec)\.[^.]+$/i.test(path)
+export interface Source {
+  path: string
+  content: string
+}
+export interface FileRecord extends Source {
+  hash: string
+  bytes: number
+  isTest: boolean
+  language: string
+  parseErrors: number
+  unresolved: number
+  warnings: string[]
+}
+export interface Evidence {
+  line: number
+  specifier: string
+  kind: string
+}
+export interface Edge {
+  from: string
+  to: string
+  evidence: Evidence[]
+}
+export interface Index {
+  files: FileRecord[]
+  edges: Edge[]
+}
+export function indexFiles(sources: Source[]): Index {
+  const paths = new Set(sources.map((s) => s.path))
+  if (
+    paths.size !== sources.length ||
+    sources.length > limits.files ||
+    sources.some((s) => !eligible(s.path))
+  )
+    throw new Problem(422, 'SOURCE_SCOPE', 'Unsupported, duplicate or excessive source paths.')
+  const edges = new Map<string, Edge>()
+  let total = 0
+  const files = sources.map(({ path, content }) => {
+    const bytes = Buffer.byteLength(content)
+    total += bytes
+    if (bytes > limits.fileBytes || total > limits.totalBytes)
+      throw new Problem(422, 'SOURCE_LIMIT', 'Source content exceeds indexing limits.')
+    let tree: ts.SourceFile
+    try {
+      tree = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true)
+    } catch (error) {
+      if (error instanceof RangeError)
+        throw new Problem(422, 'PARSER_LIMIT', 'Source syntax exceeds the parser nesting limit.')
+      throw error
+    }
+    const diagnostics = (tree as ts.SourceFile & { parseDiagnostics: ts.Diagnostic[] })
+      .parseDiagnostics
+    const warnings = diagnostics
+      .slice(0, 8)
+      .map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' '))
+    let unresolved = 0
+    function capture(node: ts.Node, specifier: string, kind: string) {
+      if (!/^\.{1,2}(\/|$)/.test(specifier)) return
+      const base = posix.join(posix.dirname(path), specifier)
+      const candidates = [
+        base,
+        ...extensions.map((ext) => base + ext),
+        ...extensions.map((ext) => posix.join(base, 'index' + ext)),
+      ]
+      if (base.endsWith('.js'))
+        candidates.push(base.slice(0, -3) + '.ts', base.slice(0, -3) + '.tsx')
+      const to = candidates.find((p) => paths.has(p))
+      const line = tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1
+      if (!to) {
+        unresolved++
+        if (warnings.length < 8)
+          warnings.push('Line ' + line + ' · unresolved ' + specifier.slice(0, 128))
+        return
+      }
+      const key = JSON.stringify([path, to])
+      const edge = edges.get(key) ?? { from: path, to, evidence: [] }
+      if (edge.evidence.length < limits.evidence)
+        edge.evidence.push({ line, specifier: specifier.slice(0, 512), kind })
+      edges.set(key, edge)
+      if (edges.size > limits.edges)
+        throw new Problem(422, 'EDGE_LIMIT', 'Snapshot exceeds the dependency edge limit.')
+    }
+    // Iterative walk also handles deeply nested valid expressions.
+    const stack: ts.Node[] = [tree]
+    while (stack.length) {
+      const node = stack.pop()!
+      if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+        if (node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier))
+          capture(
+            node,
+            node.moduleSpecifier.text,
+            ts.isExportDeclaration(node) ? 're-export' : 'import',
+          )
+      } else if (
+        ts.isCallExpression(node) &&
+        node.arguments.length === 1 &&
+        ts.isStringLiteralLike(node.arguments[0])
+      ) {
+        if (node.expression.kind === ts.SyntaxKind.ImportKeyword)
+          capture(node, node.arguments[0].text, 'dynamic import')
+        if (ts.isIdentifier(node.expression) && node.expression.text === 'require')
+          capture(node, node.arguments[0].text, 'require')
+      }
+      const children: ts.Node[] = []
+      ts.forEachChild(node, (child) => {
+        children.push(child)
+      })
+      for (let i = children.length - 1; i >= 0; i--) stack.push(children[i])
+    }
+    return {
+      path,
+      content,
+      hash: createHash('sha256').update(content).digest('hex'),
+      bytes,
+      isTest: isTest(path),
+      language: posix.extname(path).slice(1),
+      parseErrors: diagnostics.length,
+      unresolved,
+      warnings,
+    }
+  })
+  return { files: files.sort((a, b) => a.path.localeCompare(b.path)), edges: [...edges.values()] }
+}

@@ -1,0 +1,78 @@
+// Separate process restart and optional live provider verification on a disposable database.
+import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import assert from 'node:assert/strict'
+import mongoose from 'mongoose'
+const name = 'tracepilot_runtime_' + randomUUID().replaceAll('-', '')
+const uri = new URL(process.env.TEST_MONGODB_URI ?? 'mongodb://127.0.0.1:27017')
+uri.pathname = '/' + name
+const root = 'http://127.0.0.1:4198'
+let child
+async function start() {
+  child = spawn(process.execPath, ['server/dist/server.js'], {
+    env: { ...process.env, NODE_ENV: 'test', PORT: '4198', MONGODB_URI: uri.href },
+    stdio: ['ignore', 'pipe', 'inherit'],
+    windowsHide: true,
+  })
+  await Promise.race([
+    once(child.stdout, 'data'),
+    once(child, 'exit').then(() => {
+      throw Error('Test server failed to start')
+    }),
+  ])
+  assert.equal((await fetch(root + '/health')).status, 200)
+}
+async function stop() {
+  if (child && child.exitCode === null && child.signalCode === null) {
+    const ended = once(child, 'exit')
+    child.kill()
+    await ended
+  }
+}
+async function request(path, body) {
+  const res = await fetch(root + '/api/v1' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'content-type': 'application/json', 'x-tracepilot-client': 'workspace' },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const result = await res.json()
+  if (!res.ok) throw Error(result.error.code + ' · ' + result.error.message)
+  return result.data
+}
+try {
+  await start()
+  const repo = await request('/repositories/demo', {})
+  const snaps = await request('/repositories/' + repo._id + '/snapshots')
+  const report = await request('/repositories/' + repo._id + '/analyses', {
+    baselineSnapshotId: snaps[0]._id,
+    targetSnapshotId: snaps[1]._id,
+  })
+  await stop()
+  await start()
+  const reloaded = await request('/analyses/' + report._id)
+  assert.deepEqual(reloaded.result, report.result)
+  console.log('Verified report data after Express process restart', reloaded.result.metrics)
+  if (process.argv.includes('--github')) {
+    const live = await request('/repositories/import', {
+      repository: 'sindresorhus/is-stream',
+      baseRef: 'v3.0.0',
+      targetRef: 'v4.0.0',
+    })
+    const [a, b] = await request('/repositories/' + live._id + '/snapshots')
+    const comparison = await request('/repositories/' + live._id + '/analyses', {
+      baselineSnapshotId: a._id,
+      targetSnapshotId: b._id,
+    })
+    console.log('Live public import verified', a.revision, b.revision, comparison.result.metrics)
+  }
+} finally {
+  await stop()
+  await mongoose.connect(uri.href)
+  try {
+    if (mongoose.connection.name === name && /^tracepilot_runtime_[a-f0-9]{32}$/.test(name))
+      await mongoose.connection.dropDatabase()
+  } finally {
+    await mongoose.disconnect()
+  }
+}

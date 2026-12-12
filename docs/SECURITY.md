@@ -1,0 +1,22 @@
+# Security and operating boundary
+
+TracePilot trusts the local workstation user, the configured MongoDB server and the installed application. GitHub responses, source paths/text, HTTP bodies and browser origins are untrusted inputs.
+
+| Surface | Control |
+|---|---|
+| Local API | Bind to 127.0.0.1, allowlist loopback Host names, require a custom header on every write and validate supplied browser origins. No cross-origin read permission. |
+| API input | Strict Zod objects, ObjectId and field length checks, escaped literal search, bounded pagination and 16 KiB JSON bodies |
+| Browser | Helmet response headers, same-origin scripts and network requests, local fonts, escaped React source/diff text, native dialog focus handling |
+| External fetching | Fixed HTTPS api.github.com origin, no redirects, canonical repository slug, encoded refs, immutable validated SHAs and public visibility check |
+| Resource use | Up to four blobs per batch, a 12-second request timeout, 90-second overall network deadline, bounded streamed JSON, file/byte/edge/diff/result limits, import and API rate limiting |
+| Credentials | Root ignored .env or process environment only. The frontend receives neither MongoDB URI nor GitHub token. Structured request logs contain method, status and correlation ID. |
+| Imported code | Read as UTF-8 text. Static parsing never installs packages, executes source/tests, loads tsconfig plugins or sends code to a model. |
+| Stored data | Repository/snapshot ownership is the one local workspace. Reports reference validated snapshot pairs. Source and history can be removed through the confirmed cascading-delete workflow. |
+
+Use a dedicated database and least-privilege credentials. Keep Atlas network access restricted. Rotate credentials shared in messages and update the ignored local environment before restarting. The optional GitHub token should be scoped to public read access.
+
+The API allows 600 requests per minute per client, with up to eight import attempts per minute by default. Limits reset with the local process. The GitHub adapter retries a transient server error once for a GET. An upstream 403/429 produces actionable feedback and a failed parent that can be retried. GitHub sets the applicable upstream quota.
+
+Source text remains in MongoDB until repository deletion. Import only public repositories you have permission to store and inspect. Their original licenses and notices continue to apply. The app does not redistribute imported source as fixtures. Direct database administrators and other programs running as the same local user are inside the trust boundary.
+
+Public writable deployment requires an authentication and tenancy design before exposing the service. Avoid tunneling this local API, binding Vite to the LAN, or configuring a public reverse proxy. Automated tests use separate randomly named database namespaces with guarded cleanup.
