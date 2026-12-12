@@ -119,6 +119,7 @@ test('multi-source BFS terminates cycles, ignores duplicates and deterministical
     ].map(([from, to]) => ({ from, to })),
   )
   const v = traverse(['b', 'a'], reverse)
+  assert.deepEqual(traverse(['a', 'b', 'a'], reverse), v)
   assert.equal(v.size, 4)
   assert.deepEqual(v.get('d'), { path: 'd', distance: 2, next: 'c', seed: 'a' })
   assert.equal(v.get('a')?.distance, 0)

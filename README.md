@@ -94,4 +94,15 @@ Integration, browser and restart tests use a running MongoDB instance on loopbac
 
 The verified run passed 35 unit tests, 8 real MongoDB integration tests and 21 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
 
-The checkout fixture, trace mark and interface were created for this assessment. Codex assisted with implementation, testing and documentation. The installed Frigga Code0 extension was used in VS Code during development. Exact activities are recorded in [development and verification notes](docs/TESTING.md). The public repository includes a GitHub Actions workflow for independent verification. See the [CI runs](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml).
+## AI development experience
+
+I used [Frigga Code0 for VS Code](https://marketplace.visualstudio.com/items?itemName=frigga.code0) to investigate the implementation and plan regression checks. I used its bundled indexer locally to follow symbols and imports in the committed source. Codex assisted with implementation, test changes and documentation. The checkout fixture, trace mark and interface were created for this assessment.
+
+| Development task | How Code0 helped | Independent verification and outcome |
+|---|---|---|
+| Check change-impact traversal | Located `reverseGraph` and `traverse` and followed the import from the report builder to the traversal code. | Added a check that reordering and duplicating the starting files preserves the visited paths. The cyclic graph still produces the same two-hop explanation. |
+| Debug GitHub login after the domain change | Matched the React sign-in call to the Express authorization and callback routes. | Checked the full API prefix and origin rule in source, then tested the live callback. Added assertions for the exact redirect URL and rejection of a foreign origin. |
+| Validate report deletion | Located the `Analysis` model and the repository cleanup functions. Code0 inferred an incorrect plural collection name. | Checked Mongoose's runtime mapping to `analyses` and added database assertions. Deleting one report preserves all three snapshots, 30 source records and 24 dependency records in the sample. |
+| Review the GitHub import UI | Traced the shared import form to the repository, branch and pull request pickers and located the catalog handler. | Checked the public-field filters, branch validation and inaccessible PR cases in the catalog tests. A live browser check also reopened an imported public PR and downloaded its report. |
+
+See [Code0 findings and test evidence](docs/TESTING.md#ai-tools) and the [GitHub Actions runs](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml).

@@ -54,6 +54,9 @@ test('database lifecycle, source evidence, immutable history and cascading delet
       .expect(201)
   ).body.data
   const detail = '/api/v1/analyses/' + report._id
+  const stored = await Analysis.findById(report._id).lean().orFail()
+  assert.equal(String(stored.repositoryId), repo)
+  assert.deepEqual(stored.result.metrics, report.result.metrics)
   assert.deepEqual(report.result.aliases, { baseline: 1, target: 1 })
   const evidence = await api
     .get('/api/v1/snapshots/' + base + '/file')
@@ -107,6 +110,10 @@ test('database lifecycle, source evidence, immutable history and cascading delet
     .expect(400)
   await api.delete(detail).set(header).expect(204)
   await api.get(detail).expect(404)
+  assert.equal(await Analysis.countDocuments({ repositoryId: repo }), 0)
+  assert.equal(await Snapshot.countDocuments({ repositoryId: repo }), 3)
+  assert.equal(await File.countDocuments(), 30)
+  assert.equal(await Dependency.countDocuments(), 24)
   await api
     .post(root + '/analyses')
     .set(header)
