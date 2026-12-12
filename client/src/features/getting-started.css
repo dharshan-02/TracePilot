@@ -1,0 +1,363 @@
+.launchpad {
+  margin-bottom: 22px;
+}
+.launch-intro,
+.picker-title,
+.browse-pages,
+.picker-search,
+.signin-or,
+.tour-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.launch-intro,
+.picker-title,
+.browse-pages {
+  justify-content: space-between;
+}
+.launch-intro {
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.launch-intro h2 {
+  margin: 6px 0 0;
+  font-size: clamp(20px, 1.7vw, 26px);
+  letter-spacing: -0.85px;
+  font-weight: 570;
+}
+.launch-intro button,
+.launch-card > button:not(.primary) {
+  background: #101f29;
+  border-color: #335261;
+}
+.launch-intro button:hover,
+.launch-card > button:not(.primary):hover {
+  background: #213a44;
+}
+.launch-intro button svg {
+  color: var(--accent);
+}
+.launch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+.launch-card {
+  --tint: #7fbcff;
+  --glow: #225e8c46;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 22px;
+  border-radius: 16px;
+  border: 1px solid #2c455b;
+  background:
+    radial-gradient(ellipse at 92% -5%, var(--glow), transparent 70%),
+    linear-gradient(130deg, #132333, #0d1923);
+  transition:
+    transform 0.22s,
+    border-color 0.22s;
+  animation: arrive 0.32s ease-out backwards;
+}
+.launch-card.repo-card {
+  --tint: #63eecb;
+  --glow: #11756555;
+  border-color: #2a625a;
+  animation-delay: 0.045s;
+}
+.launch-card.pull-card {
+  --tint: #c9adff;
+  --glow: #7459b044;
+  animation-delay: 0.09s;
+}
+.launch-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--tint);
+}
+.launch-card .blueprint {
+  position: absolute;
+  right: -12%;
+  width: 76%;
+  height: 82px;
+  top: 0;
+  opacity: 0.82;
+  transition: transform 0.35s;
+}
+.launch-card:hover .blueprint {
+  transform: translateY(3px);
+}
+.launch-icon {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  background: var(--glow);
+  color: var(--tint);
+  border: 1px solid color-mix(in srgb, var(--tint) 28%, transparent);
+  border-radius: 12px;
+}
+.launch-card h3 {
+  font-size: 20px;
+  letter-spacing: -0.65px;
+  margin: 17px 0 5px;
+  font-weight: 620;
+}
+.launch-card > p {
+  line-height: 1.55;
+  margin: 0 0 20px;
+  max-width: 37ch;
+  font-size: 13px;
+}
+.launch-card > button {
+  margin-top: auto;
+  min-height: 39px;
+}
+.launch-card > button:not(.primary) svg {
+  color: var(--tint);
+}
+.tour-progress {
+  gap: 5px;
+  margin: 18px 0;
+}
+.tour-progress i {
+  background: #283c4a;
+  flex: 1;
+  height: 4px;
+  border-radius: 8px;
+}
+.tour-progress .done {
+  background: var(--accent);
+}
+.tour-body h3 {
+  font-size: 20px;
+  margin: 7px 0;
+  letter-spacing: -0.5px;
+}
+.tour-body .primary {
+  width: 100%;
+  margin-top: 8px;
+}
+.tour-choice {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  padding: 12px;
+  margin: 8px 0;
+}
+.tour-choice[aria-pressed='true'] {
+  background: #153736;
+  color: #a8ffe9;
+  border-color: #3ea991;
+}
+dialog:has(.import-fields) {
+  width: min(570px, 94vw);
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+}
+.import-fields {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+  font-size: 13px;
+}
+.browse-open {
+  width: 100%;
+  margin: 14px 0 2px;
+  color: #b9f7ea;
+  border-color: #27565a;
+  background: #143033;
+}
+.picker {
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 13px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.picker-title > strong {
+  flex: 1;
+}
+.picker small {
+  display: block;
+  font-size: 12px;
+  color: #acc1ce;
+  overflow-wrap: anywhere;
+}
+.picker-search {
+  gap: 6px;
+}
+.picker-search input {
+  flex: 1;
+  width: 0;
+}
+.picker-search button {
+  height: 37px;
+  padding-inline: 10px;
+}
+.picker-link {
+  margin: 7px 0 2px;
+  color: var(--accent);
+  background: none;
+  border: none;
+  padding: 3px 0;
+  font-size: 12px;
+}
+.picker-link:hover {
+  background: none;
+  text-decoration: underline;
+}
+.browse-list {
+  max-height: 216px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-top: 8px;
+}
+.browse-list button {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 10px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+}
+.browse-list button:hover,
+.browse-list button:focus-visible {
+  background: #19333e;
+  outline-offset: -2px;
+}
+.browse-list button span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.browse-list svg {
+  color: var(--accent);
+}
+.browse-pages {
+  font-size: 12px;
+  margin-top: 10px;
+}
+.browse-pages button {
+  font-size: 12px;
+  padding: 5px 7px;
+}
+.import-fields .form-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 7px;
+}
+.import-fields .form-pair label {
+  min-width: 0;
+}
+.import-fields .form-pair select {
+  width: 100%;
+  min-width: 0;
+}
+.github-signin {
+  width: 100%;
+  background: #eff7fc;
+  border-color: #eff7fc;
+  color: #0b1c24;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 11px;
+}
+.github-signin:hover {
+  background: #c5ffef;
+  border-color: #b2f9e8;
+}
+.signin-or {
+  margin: 17px 0;
+  color: #99aebf;
+  font-size: 12px;
+}
+.signin-or::before,
+.signin-or::after {
+  content: '';
+  height: 1px;
+  background: #2b3c49;
+  flex: 1;
+}
+@media (max-width: 1100px) {
+  .launch-grid {
+    gap: 10px;
+  }
+  .launch-card {
+    padding: 16px;
+  }
+  .launch-card h3 {
+    font-size: 17px;
+  }
+  .launch-card > button {
+    font-size: 12px;
+    padding: 8px;
+  }
+}
+@media (max-width: 700px) {
+  .launch-grid {
+    grid-template-columns: 1fr;
+  }
+  .launch-card {
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    column-gap: 13px;
+    align-items: center;
+  }
+  .launch-card h3 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .launch-icon {
+    height: 38px;
+    width: 38px;
+  }
+  .launch-card > p,
+  .launch-card > button,
+  .launch-card > .failure {
+    grid-column: 1/-1;
+  }
+  .launch-card > p {
+    margin: 10px 0 14px;
+  }
+  .launch-card .blueprint {
+    display: none;
+  }
+  .launch-card > button {
+    font-size: 13px;
+  }
+  .launch-intro button {
+    margin: 2px 0;
+  }
+}
+@media (max-width: 480px) {
+  dialog:has(.import-fields) {
+    padding: 15px;
+  }
+  .picker {
+    padding: 9px;
+  }
+  .picker-search select {
+    width: 81px;
+    padding-inline: 6px;
+  }
+  .picker-search input {
+    padding-inline: 6px;
+  }
+  .picker-search button {
+    padding-inline: 7px;
+  }
+  .browse-pages {
+    gap: 3px;
+  }
+  .browse-pages button {
+    padding-inline: 4px;
+  }
+}

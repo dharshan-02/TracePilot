@@ -58,3 +58,10 @@ Verification on 12 December 2026 used an isolated install with real MongoDB. All
 Added a collapsible desktop sidebar, an animated mobile drawer, a visible hosted logout action, a confirmation for ending guest access and a profile page. The session timer uses the expiry returned by the server. Each new demo starts a separate two-hour guest workspace. Local single-user mode has no session to end. Reduced motion works through system preferences or a browser-local switch.
 
 Browser checks caught horizontal overflow during page entry and a keyboard focus restoration issue. Adjusted the animation origin and deferred focus restoration until the page is interactive. The hosted test now cancels and confirms guest logout, checks the old session loses access and starts a fresh demo.
+
+## GitHub sign-in and discovery · 12 December 2026
+
+1. Implemented hosted GitHub sign-in with PKCE, short-lived state and separate GitHub workspaces. Account access remains optional for the sample.
+2. Added public repository discovery by owner or name, branch selection and open or closed pull request selection. Manual reference entry remains available.
+3. Reworked Overview with a guided sample comparison and clearer choices for guest and signed-in reviewers.
+4. Verified the local build with 64 automated tests, a process restart and live GitHub picker imports. See [verification](TESTING.md). Release gates are the protected branch checks, deployment readiness, hosted workflow checks and live OAuth verification.

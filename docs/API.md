@@ -57,6 +57,19 @@ Successful JSON responses wrap the endpoint payload in `{"success":true,"data":.
 
 Errors use `{"success":false,"error":{"code":"...","message":"...","requestId":"..."}}`. Field validation may include a `details` array with field and message. The request ID also appears in the response headers. Invalid IDs/bodies/pairs return 400. Local access violations return 403, missing resources 404, duplicates/busy states 409, large API bodies 413, unsupported source/diff bounds 422, rate limits 429, upstream failures 502, and DB disconnection 503. Unexpected failures return a sanitized 500.
 
+## Public GitHub discovery
+
+Signed-in accounts and local workspaces can browse. Guests receive 403. The API limits browsing to 40 requests per minute per client. Each response has `items` and `more`. Pages are numbered 1–50 with 20 upstream items each. Filtering unsupported or unavailable entries can shorten a page.
+
+| GET path under /api/v1 | Purpose |
+|---|---|
+| `/github/repositories?mode=owner&q=dharshan-02&page=1` | Public repositories for a username or organization |
+| `/github/repositories?mode=search&q=is-stream` | Public name search |
+| `/github/options?repository=owner/repo&kind=branches` | Supported branch names and the default branch |
+| `/github/options?repository=owner/repo&kind=pulls&state=closed` | Available PRs with number, title and source/target refs. State defaults to open. |
+
 ## Hosted sessions
+
+POST `/auth/github` with an empty JSON object starts a ten-minute authorization attempt and returns a GitHub authorization URL. GET `/auth/github/callback` validates the session state and exchanges the code using PKCE. It redirects to the configured public origin on success or to `/?oauth=failed` on denial or error. The session response contains `githubEnabled` and optional `user.githubLogin`.
 
 GET /api/v1/auth/me returns the mode and current user. For an active hosted session the user includes `expiresAt` in Unix milliseconds. Reading this endpoint does not extend the session. POST /api/v1/auth/guest opens a two-hour private session. POST /api/v1/auth/register and /api/v1/auth/login accept email and password. POST /api/v1/auth/logout destroys the session. Hosted writes require the configured HTTPS origin and X-TracePilot-Client header. The other API routes use the session workspace.

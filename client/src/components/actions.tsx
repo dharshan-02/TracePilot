@@ -1,3 +1,4 @@
+import { RepositoryPicker, BranchPicker, PullPicker } from './GitHubPicker'
 import { GuestContext } from './Access'
 import { useContext, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -25,30 +26,87 @@ export function LoadDemo({ primary = false }: { primary?: boolean }) {
     </>
   )
 }
-export function ImportButton({ primary = false }: { primary?: boolean }) {
+export function ImportButton({
+  primary = false,
+  mode,
+}: {
+  primary?: boolean
+  mode?: 'pull' | 'refs'
+}) {
   const [open, setOpen] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
+  async function signIn() {
+    setLeaving(true)
+    try {
+      await api('/auth/logout', 'POST', {})
+      window.location.replace('/')
+    } catch (e) {
+      setError(e as Error)
+      setLeaving(false)
+    }
+  }
   const guest = useContext(GuestContext)
-  if (guest)
-    return <span className="guest-note">Sign in with an account to import from GitHub.</span>
   return (
     <>
       <button className={primary ? 'primary' : ''} onClick={() => setOpen(true)}>
         <Plus size={16} />
-        Import repository
+        {mode === 'pull' ? 'Analyze pull request' : 'Import repository'}
       </button>
-      {open && <ImportForm close={() => setOpen(false)} />}
+      {open &&
+        (guest ? (
+          <Modal title="Sign in to use GitHub" close={() => setOpen(false)}>
+            <p>
+              Browse public repositories and pull requests with a GitHub or email account. Signing
+              in ends this demo. Download any reports you want to keep first.
+            </p>
+            <Failure error={error} />
+            <div className="actions">
+              <button disabled={leaving} onClick={() => setOpen(false)}>
+                Stay in demo
+              </button>
+              <button disabled={leaving} className="primary" onClick={() => void signIn()}>
+                End demo and sign in
+              </button>
+            </div>
+          </Modal>
+        ) : (
+          <ImportForm initialPull={mode === 'pull'} close={() => setOpen(false)} />
+        ))}
     </>
   )
 }
-function ImportForm({ close }: { close: () => void }) {
+function ImportForm({ close, initialPull }: { close: () => void; initialPull: boolean }) {
   const bounds = useRead<{ files: number; totalBytes: number }>('/import-limits')
   const nav = useNavigate(),
-    [pull, setPull] = useState(false),
+    [pull, setPull] = useState(initialPull),
+    [browse, setBrowse] = useState(false),
+    [selected, setSelected] = useState(''),
     [url, setUrl] = useState(''),
     [repository, setRepo] = useState(''),
     [baseRef, setBase] = useState(''),
     [targetRef, setTarget] = useState(''),
     [error, setError] = useState('')
+  function choose(input: string) {
+    const slug = input
+      .replace(/^https:\/\/github\.com\//, '')
+      .replace(/\/$/, '')
+      .replace(/\.git$/, '')
+    if (!/^[\w-]+\/[\w.-]+$/.test(slug) || slug.includes('..')) {
+      setError('Enter a GitHub owner/repository or canonical HTTPS URL.')
+      return
+    }
+    setSelected(slug)
+    if (repository !== input) {
+      setBase('')
+      setTarget('')
+    }
+    setRepo(slug)
+    setBrowse(false)
+    setUrl('')
+    setError('')
+    action.reset()
+  }
   const action = useAction(
     async () => {
       const repo = await api<Repository>(
@@ -131,6 +189,7 @@ function ImportForm({ close }: { close: () => void }) {
               disabled={action.isPending}
               onClick={() => {
                 setPull(Boolean(i))
+                setBrowse(false)
                 action.reset()
                 setError('')
               }}
@@ -140,60 +199,109 @@ function ImportForm({ close }: { close: () => void }) {
             </button>
           ))}
         </div>
-        {pull ? (
-          <>
-            <p>
-              Review the changes introduced by a public pull request, from its merge base to its
-              head commit.
-            </p>
-            <label>
-              GitHub pull request URL
-              <input
-                type="url"
-                autoFocus
-                required
-                maxLength={300}
-                placeholder="https://github.com/owner/repo/pull/123"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-              />
-            </label>
-          </>
-        ) : (
-          <>
-            <p>Index two revisions of a public JavaScript or TypeScript repository.</p>
-            <label>
-              GitHub repository
-              <input
-                required
-                autoFocus
-                value={repository}
-                onChange={(e) => setRepo(e.target.value)}
-                placeholder="owner/repository"
-              />
-            </label>
-            <div className="form-pair">
+        <fieldset className="import-fields" disabled={action.isPending}>
+          <button
+            className="browse-open"
+            type="button"
+            aria-expanded={browse}
+            onClick={() => setBrowse(!browse)}
+          >
+            <GitCompareArrows size={15} />
+            {browse ? 'Close repository picker' : 'Browse public repositories'}
+          </button>
+          {browse && <RepositoryPicker select={choose} />}
+          {pull ? (
+            <>
+              {selected && !browse ? (
+                <PullPicker
+                  key={selected}
+                  repo={selected}
+                  select={(value) => {
+                    setUrl(value)
+                    setError('')
+                  }}
+                />
+              ) : (
+                <p>Pick a repository above to browse pull requests, or paste a public URL.</p>
+              )}
               <label>
-                Baseline ref
+                GitHub pull request URL
                 <input
+                  type="url"
+                  autoFocus
                   required
-                  value={baseRef}
-                  onChange={(e) => setBase(e.target.value)}
-                  placeholder="v1.0.0"
+                  maxLength={300}
+                  placeholder="https://github.com/owner/repo/pull/123"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
                 />
               </label>
+            </>
+          ) : (
+            <>
+              <p>Index two revisions of a public JavaScript or TypeScript repository.</p>
               <label>
-                Target ref
+                GitHub repository
                 <input
                   required
-                  value={targetRef}
-                  onChange={(e) => setTarget(e.target.value)}
-                  placeholder="main"
+                  autoFocus
+                  value={repository}
+                  onChange={(e) => {
+                    setSelected('')
+                    setRepo(e.target.value)
+                  }}
+                  placeholder="owner/repository"
                 />
               </label>
-            </div>
-          </>
-        )}
+              {selected && !browse ? (
+                <BranchPicker
+                  key={selected}
+                  repo={selected}
+                  base={baseRef}
+                  target={targetRef}
+                  onBase={setBase}
+                  onTarget={setTarget}
+                />
+              ) : (
+                !browse && (
+                  <button
+                    type="button"
+                    className="picker-link"
+                    disabled={!repository.trim()}
+                    onClick={() => choose(repository.trim())}
+                  >
+                    Load branches
+                  </button>
+                )
+              )}
+              {selected && !browse && (
+                <p className="hint">
+                  Choose branches above or enter tags, commit SHAs or branch names here.
+                </p>
+              )}
+              <div className="form-pair">
+                <label>
+                  Baseline ref
+                  <input
+                    required
+                    value={baseRef}
+                    onChange={(e) => setBase(e.target.value)}
+                    placeholder="v1.0.0"
+                  />
+                </label>
+                <label>
+                  Target ref
+                  <input
+                    required
+                    value={targetRef}
+                    onChange={(e) => setTarget(e.target.value)}
+                    placeholder="main"
+                  />
+                </label>
+              </div>
+            </>
+          )}
+        </fieldset>
         <p className="hint">
           {bounds.data && (
             <>
@@ -207,7 +315,11 @@ function ImportForm({ close }: { close: () => void }) {
           TypeScript paths are read from the source tree.
         </p>
         <Failure error={error ? new Error(error) : action.error} />
-        <button className="primary" disabled={action.isPending}>
+        <button
+          className="primary"
+          disabled={action.isPending}
+          aria-label={pull ? 'Analyze pull request' : 'Import revisions'}
+        >
           <ArrowDownToLine size={16} />
           {action.isPending
             ? 'Fetching and indexing…'

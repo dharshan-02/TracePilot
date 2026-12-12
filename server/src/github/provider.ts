@@ -38,7 +38,7 @@ const treeEntry = z.object({
   size: z.number().int().nonnegative().optional(),
 })
 const fail = (message: string) => new Problem(422, 'IMPORT_LIMIT', message)
-async function boundedJson(response: Response, max: number) {
+export async function boundedJson(response: Response, max: number) {
   if (Number(response.headers.get('content-length')) > max)
     throw fail('GitHub response exceeded the byte limit.')
   if (!response.body)
@@ -87,18 +87,11 @@ export async function importGitHub(
   reference.parse(targetRef)
   return fetchRevisions(slug, { baseRef, targetRef }, request)
 }
-async function fetchRevisions(
-  slug: string,
-  source: { number: number } | { baseRef: string; targetRef: string },
-  request: typeof fetch,
-): Promise<Revision[]> {
-  const cancel = new AbortController(),
-    signal = AbortSignal.any([AbortSignal.timeout(90000), cancel.signal])
-  const root = 'https://api.github.com/repos/' + slug
-  async function get<T>(path: string, schema: z.ZodType<T>, max = 2 * 1024 * 1024) {
+export function githubReader(root: string, signal: AbortSignal, request: typeof fetch = fetch) {
+  return async function get<T>(path: string, schema: z.ZodType<T>, max = 2 * 1024 * 1024) {
     const headers: Record<string, string> = {
       Accept: 'application/vnd.github+json',
-      'User-Agent': 'TracePilot-local',
+      'User-Agent': 'TracePilot',
     }
     if (process.env.GITHUB_TOKEN) headers.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN
     for (let attempt = 0; ; attempt++) {
@@ -128,6 +121,16 @@ async function fetchRevisions(
       throw new Problem(502, 'GITHUB_RESPONSE', 'GitHub could not serve the requested source.')
     }
   }
+}
+async function fetchRevisions(
+  slug: string,
+  source: { number: number } | { baseRef: string; targetRef: string },
+  request: typeof fetch,
+): Promise<Revision[]> {
+  const cancel = new AbortController(),
+    signal = AbortSignal.any([AbortSignal.timeout(90000), cancel.signal])
+  const root = 'https://api.github.com/repos/' + slug
+  const get = githubReader(root, signal, request)
   try {
     const metadata = await get(
       '',

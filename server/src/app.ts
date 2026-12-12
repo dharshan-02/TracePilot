@@ -1,3 +1,4 @@
+import { catalogRouter } from './github/catalog.js'
 import { markdown, pdf } from './analysis/export.js'
 import express, { type ErrorRequestHandler, type Response } from 'express'
 import helmet from 'helmet'
@@ -106,8 +107,9 @@ export function makeApp(hosted?: Hosting) {
         next(new Problem(429, 'RATE_LIMIT', 'Too many requests. Retry in a minute.')),
     }),
   )
-  if (hosted) api.use(publicAuth(hosted.secret))
+  if (hosted) api.use(publicAuth(hosted))
   else api.get('/auth/me', (_req, res) => send(res, { mode: 'local', user: null }))
+  api.use('/github', catalogRouter())
   api.use((req, _res, next) => {
     if (mongoose.connection.readyState !== 1)
       throw new Problem(

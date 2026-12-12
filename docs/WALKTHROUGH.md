@@ -1,6 +1,6 @@
 # Interview walkthrough
 
-For the public demo, choose **Try the demo**. Locally, choose **Load demo** on Overview. Open Dependency explorer. Inspect the import line in the auth middleware. Run Baseline → Session expiry, select the account route, and open the suggested session test. Refresh History and reopen the report. The distinct price-formatting scenario is a second check on the algorithm.
+For the public demo, choose **Try the demo → Start guided review**. Use **Continue with GitHub** on the entry page to demonstrate the public repository, branch and PR pickers. Locally, choose **Load demo** on Overview. Open Dependency explorer. Inspect the import line in the auth middleware. Run Baseline → Session expiry, select the account route, and open the suggested session test. Refresh History and reopen the report. The distinct price-formatting scenario is a second check on the algorithm.
 
 | Interview question | Explanation and source |
 |---|---|
