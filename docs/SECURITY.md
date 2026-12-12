@@ -11,6 +11,8 @@ TracePilot trusts the local workstation user, the configured MongoDB server and 
 | Resource use | Up to four blobs per batch, a 12-second request timeout, 90-second overall network deadline, bounded streamed JSON, file/byte/edge/diff/result limits, import and API rate limiting |
 | Credentials | Root ignored .env or process environment only. The frontend receives neither MongoDB URI nor GitHub token. Structured request logs contain method, status and correlation ID. |
 | Imported code | Read as UTF-8 text. Static parsing never installs packages, executes source/tests, loads tsconfig plugins or sends code to a model. |
+| GitHub OAuth | Random session-bound state, ten-minute expiry, PKCE S256 and a fixed callback. The server reads the numeric GitHub user ID and public login, then discards the OAuth response. No extra scopes requested. Email accounts are never linked automatically. |
+| GitHub catalog | Fixed API origin, no redirects, public visibility checks, limited response sizes, guest denial and explicit output projections. |
 | PR and aliases | Public repository and public head checks, pinned comparison SHAs, regular files only. Config parsing has no filesystem host, compiler plugins or package loading. |
 | Report export | Retrieve the report through the owner-scoped service. Use a generated filename, private no-store responses, format allowlist, rate limit and variable Markdown code fences around user-controlled text. |
 | Stored data | Local mode has one workspace. Hosted reads verify the session owner of the parent repository before returning snapshot data. Reports reference validated snapshot pairs. Source and history can be removed through the confirmed cascading-delete workflow. |

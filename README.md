@@ -2,7 +2,7 @@
 
 [**Open the live demo**](https://tracepilot-dharshan-02.vercel.app/) · [API health](https://tracepilot-api-dharshan-02.onrender.com/health) · [Deployment guide](docs/DEPLOYMENT.md)
 
-Choose **Try the demo** and then **Run analysis**. A private two-hour workspace opens with three sample revisions. Start another demo whenever you like. Each session has its own reports, so download them before signing out or reaching the time limit. Select **Demo session** in the sidebar to check the expiry time or reduce motion. The free API may take a minute to wake up. Create an account only if you need persistent history or GitHub import.
+Choose **Try the demo → Start guided review**. A private two-hour workspace opens with three sample revisions. Start another demo whenever you like. Each session has its own reports, so download them before signing out or reaching the time limit. Select **Demo session** in the sidebar to check the expiry time or reduce motion. The free API may take a minute to wake up. Create an account only if you need persistent history or GitHub import.
 
 Understand the impact before you ship. TracePilot helps a code reviewer trace a JavaScript or TypeScript change through the files that import it. A saved review combines the source diff, direct and indirect dependents, a reproducible priority score, and existing tests worth inspecting.
 
@@ -22,7 +22,9 @@ Run one API process per database. Use a dedicated database named in the URI. The
 
 ## Five-minute demonstration
 
-On the hosted demo, **Try the demo** indexes the sample and opens the comparison immediately. The local workflow starts on Overview.
+Start on **Overview**. Select **Start guided review** for a walkthrough that indexes a real sample, compares your chosen revision and opens the saved report. For a self-guided review follow the steps below.
+
+![Workspace overview with three review options](docs/images/overview.png)
 
 1. Select **Load demo** from Overview or Repositories. The server indexes ten original source files in each of three checkout revisions. Loading the sample again reuses the same snapshots.
 2. In **Dependency explorer**, select the baseline and find `src/middleware/auth.ts`. Inspect the import of `../auth/session`, its source line, and the two route importers. Use List view for keyboard navigation.
@@ -34,15 +36,17 @@ On the hosted demo, **Try the demo** indexes the sample and opens the comparison
 
 ## Review a GitHub pull request
 
-1. Sign in on the hosted site or open the local workspace. Choose **Import repository → Pull request**.
-2. Paste a public URL such as [is-stream PR #17](https://github.com/sindresorhus/is-stream/pull/17). Select **Analyze pull request** to save and open the report. The importer compares the PR’s merge base with its head SHA, excluding work unique to the base branch.
+1. Sign in on the hosted site or open the local workspace. Choose **Analyze pull request → Browse public repositories** on Overview. Search by name or owner. Pick a project, choose **Open** or **Closed**, then select a PR to fill its URL.
+2. Alternatively, paste a public URL such as [is-stream PR #17](https://github.com/sindresorhus/is-stream/pull/17). Select **Analyze pull request** to save and open the report. The importer compares the PR’s merge base with its head SHA, excluding work unique to the base branch.
 3. Inspect the source link, revision IDs, impact paths and suggested tests. Export the review as Markdown for a PR discussion, PDF for a handoff, or JSON for all stored result fields. No comments are posted to GitHub.
 
 The built-in demo also exercises alias resolution. Inspect `src/routes/catalog.ts` in the explorer to see `@services/catalog` resolve through TypeScript paths. Compare **Baseline → Price formatting** to follow that edge. A configuration edit that changes an unchanged file’s resolved alias appears as `remapped` with zero line edits. See [supported settings and limits](docs/LIMITATIONS.md).
 
 ## Public repository import
 
-Enter a public `owner/repo` or canonical GitHub HTTPS URL and two distinct branch, tag or commit refs. The adapter resolves both to immutable SHAs, fetches regular Git blobs, and indexes UTF-8 JS, JSX, TS, TSX, MJS and CJS source. The live verification compared `sindresorhus/is-stream` at `v3.0.0` and `v4.0.0`. Fetching consumes GitHub REST requests. The demo works without GitHub access.
+Sign in with **Continue with GitHub** or an email account. The two methods use separate workspaces. Select **Import repository → Browse public repositories**. GitHub users can choose **My public repositories**. Everyone signed in can search by owner or project name. Select the baseline and target branch from the dropdowns. If a project has a single branch, type a tag or commit in the other ref field. Select **Import revisions → Compare revisions → Run analysis**.
+
+You can also enter a public `owner/repo` or canonical GitHub HTTPS URL and two distinct branch, tag or commit refs. The adapter resolves both to immutable SHAs, fetches regular Git blobs, and indexes UTF-8 JS, JSX, TS, TSX, MJS and CJS source. The live verification compared `sindresorhus/is-stream` at `v3.0.0` and `v4.0.0`. Fetching consumes GitHub REST requests. The demo works without GitHub access.
 
 The hosted free service limits each revision to 100 files and 1 MiB, with up to three repositories and twenty reports per workspace. The original checkout sample reserves the slug `tracepilot/checkout-api`. GitHub requests can encounter shared rate limits. Use the built-in demo for a presentation without GitHub dependency.
 
@@ -88,6 +92,6 @@ node tests/verify-runtime.mjs
 
 Integration, browser and restart tests use a running MongoDB instance on loopback with generated test database names. Set `TEST_MONGODB_URI` to another dedicated test server if needed. Playwright can use installed Microsoft Edge with `PLAYWRIGHT_CHANNEL=msedge`. Run `node tests/verify-runtime.mjs --github --pr-ui` to exercise public refs and the browser PR flow against GitHub, or `--pr` for the PR API alone.
 
-The verified run passed 32 unit tests, 7 real MongoDB integration tests and 15 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
+The verified run passed 35 unit tests, 8 real MongoDB integration tests and 21 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
 
 The checkout fixture, trace mark and interface were created for this assessment. Codex assisted with implementation, testing and documentation. The installed Frigga Code0 extension was used in VS Code during development. Exact activities are recorded in [development and verification notes](docs/TESTING.md). The public repository includes a GitHub Actions workflow for independent verification. See the [CI runs](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml).

@@ -67,14 +67,34 @@ try {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
       await page.goto(root)
       await page.getByRole('button', { name: 'Import repository' }).click()
-      await page.getByRole('button', { name: 'Pull request', exact: true }).click()
-      await page
-        .getByLabel('GitHub pull request URL')
-        .fill('https://github.com/sindresorhus/is-stream/pull/17')
+      const dialog = page.getByRole('dialog')
+      async function browse(mode, text, slug) {
+        await dialog.getByRole('button', { name: 'Browse public repositories' }).click()
+        await dialog.getByLabel('Search by').selectOption(mode)
+        await dialog.getByLabel('Repository search').fill(text)
+        await dialog.getByRole('button', { name: 'Search public repositories' }).click()
+        await dialog.getByRole('button', { name: slug }).first().click()
+      }
+      await browse('owner', 'dharshan-02', 'dharshan-02/TracePilot')
+      await dialog.getByLabel('Baseline branch').selectOption('main')
+      assert.equal(await dialog.getByLabel('Baseline ref').inputValue(), 'main')
+      await dialog.getByLabel('Target branch').selectOption({ index: 1 })
+      if (process.env.TRACEPILOT_SCREENSHOTS)
+        await page.screenshot({ path: 'output/playwright/branches.png', animations: 'disabled' })
+      await dialog.getByRole('button', { name: 'Pull request', exact: true }).click()
+      await browse('search', 'is-stream', 'sindresorhus/is-stream')
+      await dialog.getByLabel('Pull request status').selectOption('closed')
+      await dialog.getByRole('button', { name: /^#17 / }).click()
+      assert.equal(
+        await dialog.getByLabel('GitHub pull request URL').inputValue(),
+        'https://github.com/sindresorhus/is-stream/pull/17',
+      )
+      if (process.env.TRACEPILOT_SCREENSHOTS)
+        await page.screenshot({ path: 'output/playwright/pulls.png', animations: 'disabled' })
       const result = page.waitForResponse((r) => r.url().endsWith('/repositories/import'), {
         timeout: 105000,
       })
-      await page.getByRole('button', { name: 'Analyze pull request' }).click()
+      await dialog.getByRole('button', { name: 'Analyze pull request' }).click()
       const response = await result
       if (!response.ok()) throw Error((await response.json()).error.code)
       await page.getByText('View pull request', { exact: false }).waitFor()

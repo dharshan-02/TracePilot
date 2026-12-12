@@ -1,3 +1,5 @@
+import { githubSignIn } from './github.js'
+import type { Hosting } from '../config.js'
 import express, { type Request } from 'express'
 import session from 'express-session'
 import MongoStore from 'connect-mongo'
@@ -44,7 +46,8 @@ async function establish(req: Request, identity: Identity) {
   req.session.cookie.maxAge = identity.expires - Date.now()
   await new Promise<void>((resolve, reject) => req.session.save((e) => (e ? reject(e) : resolve())))
 }
-export function publicAuth(secret: string) {
+export function publicAuth(host: Hosting) {
+  const { secret } = host
   if (secret.length < 32) throw Error('Session signing secret is too short.')
   const router = express.Router()
   const store = MongoStore.create({
@@ -81,9 +84,10 @@ export function publicAuth(secret: string) {
       success: true,
       data: {
         mode: 'hosted',
+        githubEnabled: Boolean(host.github),
         user:
           id && id.expires > Date.now()
-            ? { name: id.name, guest: id.guest, expiresAt: id.expires }
+            ? { name: id.name, guest: id.guest, expiresAt: id.expires, githubLogin: id.githubLogin }
             : null,
       },
     })
@@ -105,6 +109,7 @@ export function publicAuth(secret: string) {
         next(new Problem(429, 'AUTH_LIMIT', 'Too many sign-in attempts. Try again later.')),
     }),
   )
+  githubSignIn(router, host, establish)
   router.post('/auth/guest', async (req, res) => {
     z.object({})
       .strict()

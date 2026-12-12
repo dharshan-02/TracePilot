@@ -306,50 +306,11 @@ p,
 .actions {
   flex-wrap: wrap;
 }
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border: 1px solid #225856;
-  border-radius: 11px;
-  background:
-    radial-gradient(ellipse at 75% 45%, #15454b, transparent 60%),
-    linear-gradient(110deg, #0f252b, #0b1827);
-  display: flex;
-  align-items: center;
-  min-height: 218px;
-  margin: 0 0 20px;
-}
-.hero-copy {
-  padding: 25px 30px;
-  width: 56%;
-  z-index: 1;
-}
 .kicker {
   display: flex;
   align-items: center;
   gap: 8px;
   color: var(--accent);
-}
-.hero h2 {
-  font-size: clamp(24px, 2.55vw, 38px);
-  line-height: 1.09;
-  letter-spacing: -1.4px;
-  font-weight: 590;
-  margin: 12px 0;
-}
-.hero p {
-  max-width: 410px;
-  line-height: 1.5;
-  color: #adc0cf;
-  margin: 0 0 16px;
-}
-.blueprint {
-  position: absolute;
-  right: 0;
-  width: 45%;
-  height: 100%;
-  opacity: 0.94;
 }
 .metrics {
   display: grid;
@@ -1115,9 +1076,6 @@ footer span {
   .metric {
     padding: 14px;
   }
-  .hero-copy {
-    padding: 22px;
-  }
 }
 @media (max-width: 980px) {
   .analysis-layout {
@@ -1138,12 +1096,6 @@ footer span {
   .metric > div {
     align-items: flex-start;
     flex-direction: column;
-  }
-  .hero-copy {
-    width: 62%;
-  }
-  .blueprint {
-    width: 38%;
   }
   .heading {
     align-items: flex-start;
@@ -1214,9 +1166,6 @@ footer span {
   main {
     padding-top: 22px;
   }
-  .hero {
-    min-height: 190px;
-  }
   .heading h1 {
     font-size: 28px;
   }
@@ -1248,24 +1197,6 @@ footer span {
   .heading {
     gap: 12px;
     margin-bottom: 16px;
-  }
-  .hero-copy {
-    width: 78%;
-    padding: 21px;
-  }
-  .hero p {
-    font-size: 13px;
-  }
-  .blueprint {
-    width: 36%;
-    right: -11%;
-    opacity: 0.45;
-  }
-  .hero {
-    min-height: 180px;
-  }
-  .hero h2 {
-    font-size: 27px;
   }
   .canvas {
     height: 300px;
@@ -1351,9 +1282,6 @@ footer span {
 }
 .edge-side {
   padding: 0 3px;
-}
-.hero-copy .pulse-dot {
-  background: var(--accent);
 }
 .guest-note,
 .save-note,
@@ -1627,8 +1555,7 @@ dialog[open] {
   transform: translateY(1px);
 }
 .panel,
-.metric,
-.hero {
+.metric {
   border-radius: 14px;
   box-shadow: 0 6px 20px #03070820;
 }

@@ -80,7 +80,9 @@ export function Profile({
         <section className="panel">
           <PanelTitle
             icon={<ShieldCheck />}
-            title={user.guest ? 'Guest access' : 'Personal account'}
+            title={
+              user.guest ? 'Guest access' : user.githubLogin ? 'GitHub account' : 'Email account'
+            }
           />
           <div className="panel-content">
             <div className="identity">

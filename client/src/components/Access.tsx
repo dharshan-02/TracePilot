@@ -13,9 +13,9 @@ import { api, useRead } from '../lib/api'
 import { Failure, TraceMark } from './ui'
 import './access.css'
 
-export type User = { name: string; guest: boolean; expiresAt?: number }
-type Access = { mode: 'local' | 'hosted'; user: User | null }
-type Action = 'guest' | 'login' | 'register' | 'logout'
+export type User = { githubLogin?: string; name: string; guest: boolean; expiresAt?: number }
+export type Access = { githubEnabled?: boolean; mode: 'local' | 'hosted'; user: User | null }
+type Action = 'github' | 'guest' | 'login' | 'register' | 'logout'
 export const GuestContext = createContext(false)
 
 import { TraceScene } from './TraceScene'
@@ -48,14 +48,25 @@ export function AccessGate({
     setDemoError(which === 'guest')
     setError(null)
     try {
+      if (which === 'github') {
+        const result = await api<{ url: string }>('/auth/github', 'POST', {})
+        const destination = new URL(result.url)
+        if (
+          destination.origin !== 'https://github.com' ||
+          destination.pathname !== '/login/oauth/authorize'
+        )
+          throw new Error('Unexpected authorization address.')
+        window.location.assign(destination.href)
+        return
+      }
       await api(
         '/auth/' + which,
         'POST',
         which === 'guest' || which === 'logout' ? {} : { email, password },
       )
       if (which === 'guest') {
-        const repo = await api<{ _id: string }>('/repositories/demo', 'POST', {})
-        window.location.replace('/analysis?repo=' + repo._id)
+        await api('/repositories/demo', 'POST', {})
+        window.location.replace('/')
       } else window.location.replace('/')
     } catch (e) {
       setError(e as Error)
@@ -139,6 +150,24 @@ export function AccessGate({
               ? 'Start your own workspace for public GitHub repositories.'
               : 'Import public GitHub repositories and keep your review history.'}
           </p>
+          {q.data.githubEnabled && (
+            <>
+              <button
+                className="github-signin"
+                disabled={!!busy}
+                onClick={() => void action('github')}
+              >
+                <Github size={18} />
+                {busy === 'github' ? 'Opening GitHub…' : 'Continue with GitHub'}
+              </button>
+              <div className="signin-or">or use email</div>
+            </>
+          )}
+          {new URLSearchParams(window.location.search).get('oauth') === 'failed' && (
+            <p role="alert" className="warning">
+              GitHub sign-in was cancelled or expired. Try again or use email.
+            </p>
+          )}
           {expired && (
             <p role="status" className="warning">
               Your session ended. Sign in again or open a new demo.

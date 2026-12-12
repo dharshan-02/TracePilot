@@ -16,7 +16,22 @@ test.beforeAll(async () => {
   process.env.TRACEPILOT_MODE = 'hosted'
   await mongoose.connect(process.env.TEST_MONGODB_URI ?? 'mongodb://127.0.0.1:27017', { dbName })
   await Promise.all([prepareModels(), prepareAccounts()])
-  const app = makeApp({ origin, secret: randomBytes(32).toString('hex') })
+  // The provider transport is confined to this test app. Session cookies and MongoDB are real.
+  const app = makeApp({
+    origin,
+    secret: randomBytes(32).toString('hex'),
+    github: {
+      clientId: 'local-test',
+      clientSecret: randomBytes(20).toString('hex'),
+      request: async (url) => {
+        if (String(url) === 'https://github.com/login/oauth/access_token')
+          return Response.json({ access_token: randomBytes(16).toString('hex') })
+        if (String(url) === 'https://api.github.com/user')
+          return Response.json({ login: 'sample-reviewer', id: 917 })
+        throw Error('Unexpected OAuth call')
+      },
+    },
+  })
   // Reproduce the TLS terminator's forwarding header only on this loopback test listener.
   // Chromium allows Secure cookies on loopback, so production cookie flags stay intact.
   server = createServer((req, res) => {
@@ -63,6 +78,11 @@ test('hosted demo entry, saved result, guest permissions and logout', async ({ p
   await expect(start).toBeVisible()
   await capture(page, 'entry')
   await start.click()
+  const sample = page.getByRole('button', { name: 'Load demo' })
+  await page.getByRole('button', { name: 'Import repository' }).click()
+  await expect(page.getByRole('dialog', { name: 'Sign in to use GitHub' })).toBeVisible()
+  await page.getByRole('button', { name: 'Stay in demo' }).click()
+  await sample.click()
   const run = page.getByRole('button', { name: 'Run analysis' })
   await expect(run).toBeVisible({ timeout: 10000 })
   await capture(page, 'compare')
@@ -82,8 +102,9 @@ test('hosted demo entry, saved result, guest permissions and logout', async ({ p
   await expect(page.getByRole('heading', { name: 'Workspace overview' })).toBeVisible()
   await capture(page, 'overview')
   await page.goto(origin + '/repositories')
-  await expect(page.getByText('Sign in with an account to import from GitHub.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Import repository' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Import repository' }).click()
+  await expect(page.getByRole('dialog', { name: 'Sign in to use GitHub' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await openSidebar(page)
   await expect(page.locator('.session-time')).toContainText('left')
   await capture(page, 'navigation')
@@ -101,6 +122,7 @@ test('hosted demo entry, saved result, guest permissions and logout', async ({ p
   await expect(start).toBeVisible()
   expect((await page.request.get(origin + '/api/v1/dashboard')).status()).toBe(401)
   await start.click()
+  await sample.click()
   await expect(run).toBeVisible({ timeout: 10000 })
   const dashboard = await page.request.get(origin + '/api/v1/dashboard')
   expect((await dashboard.json()).data.reports).toBe(0)
@@ -141,4 +163,26 @@ test('hosted registration, sign-out and returning account access', async ({ page
   await openSidebar(page)
   await page.getByRole('button', { name: 'Log out', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Try the demo' })).toBeVisible()
+})
+
+test('GitHub authorization redirect signs into a separate profile and logs out', async ({
+  page,
+}) => {
+  await page.route('https://github.com/login/oauth/authorize**', async (route) => {
+    const url = new URL(route.request().url())
+    const callback = new URL(url.searchParams.get('redirect_uri')!)
+    expect(callback.origin).toBe(origin)
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256')
+    callback.searchParams.set('state', url.searchParams.get('state')!)
+    callback.searchParams.set('code', 'test-authorization')
+    await route.fulfill({ status: 302, headers: { Location: callback.href } })
+  })
+  await page.goto(origin)
+  await page.getByRole('button', { name: 'Continue with GitHub' }).click()
+  await expect(page.getByRole('heading', { name: 'Workspace overview' })).toBeVisible()
+  await openSidebar(page)
+  await page.getByRole('link', { name: 'My profile' }).click()
+  await expect(page.locator('.identity')).toContainText('@sample-reviewer')
+  await expect(page.getByRole('heading', { name: 'GitHub account' })).toBeVisible()
+  await logout(page)
 })

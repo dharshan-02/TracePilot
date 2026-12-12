@@ -119,7 +119,7 @@ test('import validation preserves input, keyboard dismisses dialog, failed read 
   await expect(page.getByLabel('Baseline ref')).toHaveValue('v1')
   await page.getByRole('button', { name: 'Pull request', exact: true }).click()
   await page.getByLabel('GitHub pull request URL').fill('https://example.com/repo/name/pull/3')
-  await page.getByRole('button', { name: 'Analyze pull request' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Analyze pull request' }).click()
   await expect(page.getByRole('alert')).toContainText('GitHub pull request URL')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -153,4 +153,18 @@ test('price revision produces a distinct catalog report', async ({ page }) => {
   await expect(
     page.getByRole('button', { name: 'tests/catalog.test.ts', exact: true }),
   ).toBeVisible()
+})
+
+test('guided review saves the selected sample and reopens it', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Start guided review' }).click()
+  const guide = page.getByRole('dialog', { name: 'Guided review' })
+  await guide.getByRole('button', { name: 'Load sample project' }).click()
+  await guide.getByRole('button', { name: 'Price formatting' }).click()
+  await guide.getByRole('button', { name: 'Compare and save' }).click()
+  await guide.getByRole('button', { name: 'Open saved report' }).click()
+  await expect(page.getByRole('heading', { name: 'Price formatting review' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('Line diff')).toContainText('Math.round')
+  await noOverflow(page)
 })

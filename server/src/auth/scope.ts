@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { Problem } from '../lib/errors.js'
 export interface Identity {
+  githubLogin?: string
   owner: string
   name: string
   guest: boolean

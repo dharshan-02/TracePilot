@@ -16,8 +16,7 @@ import {
 import { useRead } from '../lib/api'
 import type { Dashboard, HistoryRow } from '../lib/types'
 import { Badge, date, Empty, Failure, Head, PanelTitle, Pending, RevPair } from '../components/ui'
-import { ImportButton, LoadDemo } from '../components/actions'
-import { TraceScene } from '../components/TraceScene'
+import { GettingStarted } from './GettingStarted'
 export function HistoryItems({ items }: { items: HistoryRow[] }) {
   return (
     <div>
@@ -56,33 +55,8 @@ export function Overview() {
       <Head
         title="Workspace overview"
         description="Your repositories, dependency maps, and recent change reviews."
-        actions={<ImportButton />}
       />
-      <section className="hero">
-        <div className="hero-copy">
-          <span className="kicker">
-            <span className="pulse-dot" /> Change intelligence
-          </span>
-          <h2>
-            Understand the impact
-            <br />
-            before you ship.
-          </h2>
-          <p>Trace a code change through imports, affected files, and existing tests.</p>
-          <div className="actions">
-            {d.repositories ? (
-              <Link className="btn primary" to="/analysis">
-                <GitCompareArrows size={15} />
-                Analyze revisions
-                <ArrowRight size={14} />
-              </Link>
-            ) : (
-              <LoadDemo primary />
-            )}
-          </div>
-        </div>
-        <TraceScene />
-      </section>
+      <GettingStarted />
       {(d.repositories > 0 || d.reports > 0) && (
         <section className="metrics">
           {metrics.map((m) => (

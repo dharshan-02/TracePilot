@@ -24,7 +24,11 @@ export function Failure({ error, retry }: { error: Error | null; retry?: () => v
     <div className="failure" role="alert">
       <AlertCircle size={17} />
       <span>{error.message}</span>
-      {retry && <button onClick={retry}>Retry</button>}
+      {retry && (
+        <button type="button" onClick={retry}>
+          Retry
+        </button>
+      )}
     </div>
   )
 }

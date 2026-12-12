@@ -1,6 +1,12 @@
 # Verification record
 
-## Final clean build and submission checks · 12 December 2026
+## GitHub discovery and onboarding · 12 December 2026
+
+Passed 35 unit, 8 integration and 21 browser tests on Windows, using real MongoDB and Edge. The browser suite covers seven workflows on desktop, tablet and mobile, including the guided review and sign-in. Automated OAuth tests use a controlled provider for the exchange and identity lookup. They exercise actual Express redirects, cookies, state rejection, session rotation, MongoDB persistence and sign-out. Live provider consent requires a separate check.
+
+The opt-in runtime check with `--pr-ui --github` browsed repositories by owner, selected branches for TracePilot, searched by name and selected [is-stream #17](https://github.com/sindresorhus/is-stream/pull/17) from closed pull requests. The saved analysis returned one change and two candidate tests. Lint, type checking, build, restart persistence and the production dependency audit also passed.
+
+## Previous clean build and submission checks · 12 December 2026
 
 Exported the Git index to a new directory with no private environment file. On Windows with Node 26.14.0, npm 11.21.3, real loopback MongoDB and Microsoft Edge, ran the following.
 
