@@ -10,7 +10,7 @@ Passed 35 unit, 8 integration and 21 browser tests on Windows, using real MongoD
 
 The opt-in runtime check with `--pr-ui --github` browsed repositories by owner, selected branches for TracePilot, searched by name and selected [is-stream #17](https://github.com/sindresorhus/is-stream/pull/17) from closed pull requests. The saved analysis returned one change and two candidate tests. Lint, type checking, build, restart persistence and the production dependency audit also passed.
 
-## Previous clean build and submission checks · 12 December 2026
+## Previous clean build · 12 December 2026
 
 Exported the Git index to a new directory with no private environment file. On Windows with Node 26.14.0, npm 11.21.3, real loopback MongoDB and Microsoft Edge, ran the following.
 
@@ -99,7 +99,7 @@ After `npm run build`, run `node tests/verify-traversal.mjs`. This [standalone c
 
 ## AI tools
 
-Codex implemented and tested the project. During development the installed Frigga Code0 2.3.0 extension was activated in a VS Code extension host with `server/src/analysis/impact.ts` open. The host ran Code0's `code0.toggleInlineBlame` and `codezero.tool.tracing` (Functions) commands and confirmed that both returned with the extension active. This records extension use. Code generation and test results in this handoff are attributed to Codex and the executed test tools. The subsequent [interactive reviews](CODE0.md) used the signed-in VS Code workspace. [Code0 Marketplace listing](https://marketplace.visualstudio.com/items?itemName=frigga.code0)
+Codex implemented and tested the project. During development the installed Frigga Code0 2.3.0 extension was activated in a VS Code extension host with `server/src/analysis/impact.ts` open. The host ran Code0's `code0.toggleInlineBlame` and `codezero.tool.tracing` (Functions) commands and confirmed that both returned with the extension active. This records extension use. The subsequent [interactive reviews](CODE0.md) used the signed-in VS Code workspace. [Code0 Marketplace listing](https://marketplace.visualstudio.com/items?itemName=frigga.code0)
 
 ### CodeZero Git Tree in VS Code
 
@@ -111,7 +111,7 @@ The screenshot shows [5380ff5](https://github.com/dharshan-02/TracePilot/commit/
 
 ### Local Code0 review evidence
 
-During submission review, the VS Code host ran Code0 commands on the cycle guard in `impact.ts`, the origin check in `app.ts` and the cleanup code in `workspace.ts`. The isolated host was signed out of CodeZero's organization service. For the substantive review, I ran the installed extension's local indexer (`frigga.code0` 2.3.2, `dist/indexer.js`) directly against [commit c55ce70](https://github.com/dharshan-02/TracePilot/tree/c55ce70ed8a66f57ba512a0d690f6581e80e72c4). This produced a local catalog of 80 parsed files, 204 symbols and 270 import edges, with 142 resolved and 128 external edges. These numbers describe Code0's view of TracePilot's own source. They are separate from TracePilot's checkout demo metrics.
+During code review, the VS Code host ran Code0 commands on the cycle guard in `impact.ts`, the origin check in `app.ts` and the cleanup code in `workspace.ts`. The isolated host was signed out of CodeZero's organization service. For the substantive review, I ran the installed extension's local indexer (`frigga.code0` 2.3.2, `dist/indexer.js`) directly against [commit c55ce70](https://github.com/dharshan-02/TracePilot/tree/c55ce70ed8a66f57ba512a0d690f6581e80e72c4). This produced a local catalog of 80 parsed files, 204 symbols and 270 import edges, with 142 resolved and 128 external edges. These numbers describe Code0's view of TracePilot's own source. They are separate from TracePilot's checkout demo metrics.
 
 | Question | Code0 catalog evidence | What was checked independently |
 |---|---|---|
@@ -120,4 +120,4 @@ During submission review, the VS Code host ran Code0 commands on the cycle guard
 | What survives when a user deletes one report? | The catalog located `clearChildren` and `deleteRepository` in [workspace.ts](../server/src/db/workspace.ts). It inferred `analysises` for the Analysis model. | The actual Mongoose value of `Analysis.collection.name` is `analyses`. [Database tests](../server/tests/integration/workspace.test.ts) check the stored report against the API and verify report-only deletion retains the indexed data. Deleting the whole repository leaves all five workspace collections empty in the isolated test database. |
 | Which picker paths require separate checks? | [actions.tsx](../client/src/components/actions.tsx) imports [GitHubPicker.tsx](../client/src/components/GitHubPicker.tsx). The index identified `RepositoryPicker`, `PullPicker`, `BranchPicker` and the server-side `catalogRouter`. | Reviewed [catalog tests](../server/tests/unit/catalog.test.ts) for public field filtering, unsupported branches and inaccessible pull requests. The live import walkthrough is recorded above. |
 
-The index served as a navigation aid. Dynamic route construction and inferred collection names require source and runtime checks. The local catalog is excluded from the submission. The [later conversations](CODE0.md) used short public examples in the chat.
+The index served as a navigation aid. Dynamic route construction and inferred collection names require source and runtime checks. The local catalog stays outside the repository. The [later conversations](CODE0.md) used short public examples in the chat.

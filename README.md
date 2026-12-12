@@ -76,7 +76,7 @@ An edge A → B means A imports B. When B changes, reverse breadth-first travers
 
 Review priority uses `heuristic-v1`. The rounded score combines dependency reach (35%), source-line volume (25%), critical paths (20%), and the test recommendation gap (20%). Syntax diagnostics can suppress scoring. See the complete [algorithm and storage design](docs/ARCHITECTURE.md).
 
-## Verification and handoff
+## Testing
 
 ```sh
 npm ci
@@ -93,7 +93,13 @@ node tests/verify-traversal.mjs
 
 Integration, browser and restart tests use a running MongoDB instance on loopback with generated test database names. Set `TEST_MONGODB_URI` to another dedicated test server if needed. Playwright can use installed Microsoft Edge with `PLAYWRIGHT_CHANNEL=msedge`. Run `node tests/verify-runtime.mjs --github --pr-ui` to exercise public refs and the browser PR flow against GitHub, or `--pr` for the PR API alone.
 
-The verified run passed 36 unit tests, 8 real MongoDB integration tests and 21 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
+The verified run passed 36 unit tests, 8 real MongoDB integration tests and 21 browser tests. Lint, type checking, production build, live public import and restart persistence also passed. See the [test results and debugging notes](docs/TESTING.md).
+
+## Technical documentation
+
+- [Architecture](docs/ARCHITECTURE.md) and [engineering decisions](docs/DECISIONS.md)
+- [API examples](docs/API.md) and [security controls](docs/SECURITY.md)
+- [Deployment guide](docs/DEPLOYMENT.md) and [known limitations](docs/LIMITATIONS.md)
 
 ## AI development experience
 
