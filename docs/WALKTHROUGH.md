@@ -1,6 +1,6 @@
 # Interview walkthrough
 
-Start on Overview, load the original checkout demo, and open Dependency explorer. Inspect the import line in the auth middleware. Run Baseline → Session expiry, select the account route, and open the suggested session test. Refresh History and reopen the report. The distinct price-formatting scenario is a second check on the algorithm.
+For the public demo, choose **Try the demo**. Locally, choose **Load demo** on Overview. Open Dependency explorer. Inspect the import line in the auth middleware. Run Baseline → Session expiry, select the account route, and open the suggested session test. Refresh History and reopen the report. The distinct price-formatting scenario is a second check on the algorithm.
 
 | Interview question | Explanation and source |
 |---|---|
@@ -15,8 +15,24 @@ Start on Overview, load the original checkout demo, and open Dependency explorer
 | Can you reproduce the score? | For the session change, 3 of 6 unchanged production modules are reached, two lines change, auth is critical, and a target test links to the changed module. Contributions are 17.5, 0.25, 20 and 0. Rounding gives 38, Moderate. These weights encode review preferences. Predicting failure would require empirical outcomes. |
 | Does recommending a test establish coverage? | A target test importing the changed module provides structural evidence. An indirect path or a matching stem provides weaker evidence. Assertions and runtime branches determine actual coverage. The application never executes imported code. |
 | How does history persist? | [Mongoose models](../server/src/db/models.ts) index repository slugs, revisions, paths, directed edges and history time. A bounded report stores changes, factors, candidate reasons and predecessor pointers. The client can later request it by ID. The graph fits in memory for traversal, so ordinary indexed document storage suffices. |
-| How do you constrain untrusted inputs? | The [GitHub adapter](../server/src/github/provider.ts) builds fixed-host URLs, validates commit SHAs, checks public visibility, bounds response bytes and import time, and rejects truncated trees. Express constrains bodies, IDs, queries and write origins. The local-only build trusts a single workstation user. |
+| How do you constrain untrusted inputs? | The [GitHub adapter](../server/src/github/provider.ts) builds fixed-host URLs, validates commit SHAs, checks public visibility, bounds response bytes and import time, and rejects truncated trees. Express constrains bodies, IDs, queries and write origins. Local mode trusts a single workstation user. Hosted mode uses [Mongo-backed sessions](../server/src/auth/http.ts), exact-origin writes and a [server-derived owner](../server/src/auth/scope.ts). A guest cannot import GitHub repositories. Expiring guest records have MongoDB TTL indexes. |
 | Which bug did testing catch? | After a repository deletion, cache invalidation refetched its removed detail and snapshots, producing two browser 404s. The client now marks details stale and refreshes collection views. The [browser suite](../tests/e2e/workspace.spec.ts) checks console errors, graph selection, history, deletion and mobile behavior. See [executed checks](TESTING.md). |
-| What would you extend? | Supporting aliases requires a bounded resolver for recognized configuration syntax. Public multi-user hosting requires authentication, owner-scoped models/queries, cross-tenant tests and coordinated workers. Runtime coverage would require a separately authorized execution environment. See [limitations](LIMITATIONS.md). |
+| What would you extend? | Supporting aliases requires a bounded resolver for recognized configuration syntax. Public hosting already uses authenticated sessions, owner-scoped queries and isolation tests. Scaling to multiple writers would require database-coordinated locks or jobs. Runtime coverage would require a separately authorized execution environment. See [limitations](LIMITATIONS.md). |
+
+## Two-minute rehearsal
+
+1. **0–20 seconds.** Explain why a one-line session expiry change deserves a review beyond its diff. Start the demo.
+2. **20–50 seconds.** Run the preselected comparison. Point out the highlighted session module. Follow account → auth → session. Explain why the algorithm walks these arrows backwards.
+3. **50–80 seconds.** Explain the four contributions to 38. Open the session test reason and distinguish recommended tests from executed tests.
+4. **80–100 seconds.** Refresh History, reopen the saved result and download the JSON. Explain what the report stores and how it reconstructs diffs.
+5. **100–120 seconds.** Demonstrate the independent price-formatting scenario. Name a limitation and show the actual regression test for it.
+
+Try these follow-ups without reading the answers first.
+
+- **Why does the graph show more highlighted files than the two impact tiles count?** The tiles count unchanged production files. Tests have a separate count, and a changed file is a seed.
+- **What if the import was removed?** Baseline edges keep the previous dependency available. A path can mix revisions, so it indicates potential impact.
+- **What happens during simultaneous imports?** The API rejects a competing write for the same hosted owner with 409. Separate users work independently. See the [concurrency test](../server/tests/integration/hosted.test.ts).
+- **What if the GitHub quota is exhausted?** Explain the upstream error and retry path. The checkout demo uses original fixture text and needs no GitHub connection.
+- **What did AI contribute?** Read the [tool log](TESTING.md). Explain the changes you personally reviewed and reproduce the algorithm with a small graph by hand.
 
 For the handoff, distinguish the tool-assisted implementation from your own review. Read through the small fixture, trace the BFS by hand, and reproduce the two scenarios before presenting.

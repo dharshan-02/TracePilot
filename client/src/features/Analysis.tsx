@@ -6,6 +6,8 @@ import {
   BookOpen,
   Braces,
   ChevronRight,
+  Download,
+  ArrowLeftRight,
   FileDiff,
   FlaskConical,
   GitCompareArrows,
@@ -45,8 +47,24 @@ function CompareForm({ snaps, repo }: { snaps: Snapshot[]; repo: string }) {
     (r) => nav('/reports/' + r._id),
   )
   return (
-    <section className="panel">
-      <PanelTitle icon={<GitCompareArrows />} title="Revision comparison" />
+    <section className="panel comparison">
+      <PanelTitle
+        icon={<GitCompareArrows />}
+        title="Revision comparison"
+        aside={
+          <button
+            className="compact"
+            disabled={action.isPending || a === b}
+            onClick={() => {
+              setA(b)
+              setB(a)
+            }}
+          >
+            <ArrowLeftRight size={14} />
+            Swap revisions
+          </button>
+        }
+      />
       <div className="panel-content">
         <div className="compare-controls">
           {(
@@ -59,7 +77,11 @@ function CompareForm({ snaps, repo }: { snaps: Snapshot[]; repo: string }) {
             return (
               <label key={label}>
                 {label} revision
-                <select value={value} onChange={(e) => set(e.target.value)}>
+                <select
+                  disabled={action.isPending}
+                  value={value}
+                  onChange={(e) => set(e.target.value)}
+                >
                   {snaps.map((s) => (
                     <option key={s._id} value={s._id}>
                       {s.ref}
@@ -67,15 +89,15 @@ function CompareForm({ snaps, repo }: { snaps: Snapshot[]; repo: string }) {
                   ))}
                 </select>
                 <small>
-                  {rev.revision} · {rev.fileCount} files
+                  {rev.revision} · {rev.fileCount} files · {rev.edgeCount} edges
                 </small>
               </label>
             )
           })}
         </div>
-        <p>
-          Trace importers across both dependency graphs. Running this comparison saves the evidence
-          and review score to history.
+        <p className="save-note">
+          <History size={15} /> The impact graph, review score and test suggestions will be saved to
+          history.
         </p>
         <Failure error={action.error} />
         {a === b && <p role="status">Choose two different revisions.</p>}
@@ -98,6 +120,23 @@ function Risk({ r }: { r: SavedReport }) {
       <PanelTitle icon={<ShieldCheck />} title="Review priority" />
       <div className="panel-content">
         <div className="risk-score">
+          {risk.score !== null && (
+            <svg width="46" height="46" viewBox="0 0 44 44" aria-hidden="true">
+              <circle cx="22" cy="22" r="18" fill="none" stroke="#303746" strokeWidth="4" />
+              <circle
+                cx="22"
+                cy="22"
+                r="18"
+                fill="none"
+                stroke={risk.score >= 60 ? '#ffad82' : '#b6a5ff'}
+                strokeWidth="4"
+                strokeLinecap="round"
+                transform="rotate(-90 22 22)"
+                pathLength="100"
+                strokeDasharray={risk.score + ' 100'}
+              />
+            </svg>
+          )}
           <strong>{risk.score ?? '—'}</strong>
           <small>/ 100</small>
           <Badge tone={risk.band.toLowerCase()}>{risk.band}</Badge>
@@ -113,11 +152,14 @@ function Risk({ r }: { r: SavedReport }) {
             <div className="track">
               <i style={{ width: f.value + '%' }} />
             </div>
-            <small>{f.detail}</small>
+            <small>
+              {f.detail} · {Number(f.value.toFixed(2))}%
+            </small>
           </div>
         ))}
         <p className="hint">
-          Weighted review heuristic · {r.result.riskVersion}. The score measures review priority.
+          {r.result.riskVersion} · Review priority only. This score does not predict the probability
+          of failure.
         </p>
       </div>
     </section>
@@ -194,6 +236,15 @@ export function ReportPage() {
   if (q.error) return <Failure error={q.error} retry={q.refetch} />
   return <Report key={id} r={q.data} />
 }
+function downloadReport(report: SavedReport) {
+  const file = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' })
+  const anchor = document.createElement('a')
+  anchor.href = URL.createObjectURL(file)
+  anchor.download = 'tracepilot-' + report._id + '.json'
+  anchor.click()
+  setTimeout(() => URL.revokeObjectURL(anchor.href), 1000)
+}
+
 function Report({ r }: { r: SavedReport }) {
   const { result } = r,
     g = useRead<Graph>('/analyses/' + r._id + '/graph')
@@ -217,10 +268,16 @@ function Report({ r }: { r: SavedReport }) {
         title={r.title}
         description={r.repository + ' · Saved ' + date(r.createdAt)}
         actions={
-          <Link className="btn" to={'/analysis?repo=' + r.repositoryId}>
-            <GitCompareArrows size={15} />
-            New comparison
-          </Link>
+          <>
+            <button onClick={() => downloadReport(r)}>
+              <Download size={15} />
+              Download JSON
+            </button>
+            <Link className="btn primary" to={'/analysis?repo=' + r.repositoryId}>
+              <GitCompareArrows size={15} />
+              New comparison
+            </Link>
+          </>
         }
       />
       <div className="report-meta">
@@ -248,6 +305,28 @@ function Report({ r }: { r: SavedReport }) {
           </div>
         ))}
       </div>
+      {result.changes.length > 0 && (
+        <div className="review-brief">
+          <Activity size={16} />
+          <span>
+            <code>{result.changes[0].path}</code>
+            {result.changes.length > 1
+              ? ' and ' +
+                (result.changes.length - 1) +
+                (result.changes.length === 2 ? ' more file changed. ' : ' more files changed. ')
+              : ' was ' + result.changes[0].type + '. '}
+            {result.metrics.direct + result.metrics.indirect === 0
+              ? 'No production dependents were found in the indexed graph. '
+              : 'Review the production files connected to this change. '}
+            {result.tests[0] && (
+              <>
+                Suggested test: <code>{result.tests[0].path}</code> (
+                {result.tests[0].reason.toLowerCase()}).
+              </>
+            )}
+          </span>
+        </div>
+      )}
       <div className="analysis-layout">
         <div>
           {g.isPending ? (

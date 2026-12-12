@@ -95,7 +95,13 @@ function Canvas({
         target: e.to,
         type: 'smoothstep',
         style: {
-          stroke: e.presence === 'baseline' ? '#a69bc9' : '#69758c',
+          stroke:
+            states.has(e.from) && states.has(e.to)
+              ? '#b8a8ff'
+              : e.presence === 'baseline'
+                ? '#a69bc9'
+                : '#69758c',
+          strokeWidth: states.has(e.from) && states.has(e.to) ? 1.8 : 1,
           strokeDasharray: e.presence === 'baseline' ? '4 3' : undefined,
         },
         markerEnd: { type: MarkerType.ArrowClosed, color: '#8e98ac', width: 15, height: 15 },
@@ -139,10 +145,16 @@ export function GraphPanel({
   report?: SavedReport
 }) {
   const [filter, setFilter] = useState('all'),
-    [list, setList] = useState(false),
+    [list, setList] = useState(
+      () => Boolean(report) && window.matchMedia('(max-width: 560px)').matches,
+    ),
     [search, setSearch] = useState('')
   const states = useMemo(() => classifications(report), [report])
-  const center = filter === 'neighbors' || graph.nodes.length > 80 ? selected : ''
+  const focus =
+    filter === 'affected' && !states.has(selected)
+      ? (report?.result.changes[0]?.path ?? selected)
+      : selected
+  const center = filter === 'neighbors' || graph.nodes.length > 80 ? focus : ''
   const visible = useMemo(() => {
     let nodes = graph.nodes
     if (filter === 'affected') nodes = nodes.filter((n) => states.has(n.path))
@@ -163,6 +175,7 @@ export function GraphPanel({
     const paths = new Set(nodes.map((n) => n.path))
     return { nodes, edges: graph.edges.filter((e) => paths.has(e.from) && paths.has(e.to)) }
   }, [graph, filter, states, center])
+  const matches = visible.nodes.filter((n) => n.path.toLowerCase().includes(search.toLowerCase()))
   return (
     <section className="panel graph-panel">
       <PanelTitle
@@ -190,23 +203,33 @@ export function GraphPanel({
           <option value="neighbors">Selected neighborhood</option>
         </select>
       </div>
-      {list ? (
+      {!visible.nodes.length ? (
+        <div className="empty">No changed or impacted files in this comparison.</div>
+      ) : list ? (
         <div className="graph-list">
           <SearchBox value={search} onChange={setSearch} label="Find graph file" />
-          {visible.nodes
-            .filter((n) => n.path.includes(search))
-            .map((n) => (
-              <button className="file-button" key={n.path} onClick={() => onSelect(n.path)}>
-                <Braces size={14} />
-                {n.path}
-                <Badge>{states.get(n.path) ?? 'neutral'}</Badge>
-              </button>
-            ))}
+          {matches.length === 0 && (
+            <p className="notice" role="status">
+              No files match this search and filter.
+            </p>
+          )}
+          {matches.map((n) => (
+            <button
+              className={'file-button' + (selected === n.path ? ' active' : '')}
+              aria-pressed={selected === n.path}
+              key={n.path}
+              onClick={() => onSelect(n.path)}
+            >
+              <Braces size={14} />
+              {n.path}
+              <Badge tone={states.get(n.path)}>{states.get(n.path) ?? 'neutral'}</Badge>
+            </button>
+          ))}
         </div>
       ) : (
         <div className="canvas">
           <ReactFlowProvider>
-            <Canvas graph={visible} states={states} selected={selected} onSelect={onSelect} />
+            <Canvas graph={visible} states={states} selected={focus} onSelect={onSelect} />
           </ReactFlowProvider>
         </div>
       )}

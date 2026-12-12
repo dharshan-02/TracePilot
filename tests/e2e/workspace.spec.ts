@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
 test.afterEach(async ({ request, baseURL }) => {
   if (baseURL !== 'http://127.0.0.1:4197') throw new Error('Expected isolated test server')
@@ -42,12 +43,25 @@ test('empty workspace → index → explore → compare → saved evidence → r
   await page.getByText('View source', { exact: true }).click()
   await expect(page.locator('pre')).toContainText('sessionActive')
   await page.getByRole('button', { name: 'List view' }).click()
-  await expect(page.getByRole('textbox', { name: 'Find graph file' })).toBeVisible()
+  const search = page.getByRole('textbox', { name: 'Find graph file' })
+  await expect(search).toBeVisible()
+  await search.fill('Z-NOT-PRESENT')
+  await expect(page.getByText('No files match this search and filter.')).toBeVisible()
+  await search.fill('ACCOUNT')
+  await expect(page.locator('.graph-list .file-button')).toHaveCount(2)
   await noOverflow(page)
   await navigate(page, 'Change analysis')
   await page.getByRole('button', { name: 'Run analysis' }).click()
   await expect(page.getByRole('heading', { name: 'Session expiry review' })).toBeVisible()
   await expect(page.getByText('Moderate', { exact: true })).toBeVisible()
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download JSON' }).click()
+  const download = await downloadPromise
+  const saved = await (
+    await page.request.get('/api/v1/analyses/' + page.url().split('/').at(-1))
+  ).json()
+  expect(JSON.parse(await readFile(await download.path(), 'utf8'))).toEqual(saved.data)
+  await expect(page.getByText('Suggested test:', { exact: false })).toBeVisible()
   await expect(page.getByLabel('Line diff')).toContainText('Number.isFinite')
   await page.getByRole('button', { name: 'Impact paths', exact: true }).click()
   await page.getByRole('button', { name: 'src/routes/account.ts', exact: true }).click()
@@ -106,6 +120,15 @@ test('import validation preserves input, keyboard dismisses dialog, failed read 
 test('price revision produces a distinct catalog report', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Load demo', exact: true }).click()
+  const swap = page.getByRole('button', { name: 'Swap revisions' })
+  const baseline = page.getByLabel('Baseline revision')
+  const target = page.getByLabel('Target revision')
+  const start = await baseline.inputValue(),
+    end = await target.inputValue()
+  await swap.click()
+  await expect(baseline).toHaveValue(end)
+  await expect(target).toHaveValue(start)
+  await swap.click()
   await page
     .getByLabel('Target revision', { exact: false })
     .selectOption({ label: 'Price formatting' })

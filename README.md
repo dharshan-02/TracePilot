@@ -6,7 +6,7 @@ Choose **Try the demo** and then **Run analysis**. A private two-hour workspace 
 
 Understand the impact before you ship. TracePilot helps a code reviewer trace a JavaScript or TypeScript change through the files that import it. A saved review combines the source diff, direct and indirect dependents, a reproducible priority score, and existing tests worth inspecting.
 
-![TracePilot overview with a saved checkout review](docs/images/overview.png)
+![Public entry screen with the checkout dependency example](docs/images/entry.png)
 
 ## Run locally
 
@@ -22,11 +22,13 @@ Run one API process per database. Use a dedicated database named in the URI. The
 
 ## Five-minute demonstration
 
+On the hosted demo, **Try the demo** indexes the sample and opens the comparison immediately. The local workflow starts on Overview.
+
 1. Select **Load demo** from Overview or Repositories. The server indexes ten original source files in each of three checkout revisions. Loading the sample again reuses the same snapshots.
 2. In **Dependency explorer**, select the baseline and find `src/middleware/auth.ts`. Inspect the import of `../auth/session`, its source line, and the two route importers. Use List view for keyboard navigation.
 3. In **Change analysis**, compare **Baseline** with **Session expiry**. Run the analysis. The single modified module has one direct and two indirect production dependents. Select the account route to follow its two-hop path.
 4. Inspect the line diff, weighted factors and recommended session and account tests. The score is 38/100 for this fixture. The separate price-formatting comparison reaches the catalog files instead.
-5. Open **History**, refresh, and reopen the saved comparison. Restart Express with the same MongoDB URI to retrieve it again. Deleting a report preserves snapshots. Deleting a repository cascades through all its stored data after confirmation.
+5. Select **Download JSON** to save the report without source text. Open **History**, refresh, and reopen the saved comparison. Restart Express with the same MongoDB URI to retrieve it again. Deleting a report preserves snapshots. Deleting a repository cascades through all its stored data after confirmation.
 
 ![Real session-expiry report](docs/images/session-review.png)
 
@@ -34,14 +36,16 @@ Run one API process per database. Use a dedicated database named in the URI. The
 
 Enter a public `owner/repo` or canonical GitHub HTTPS URL and two distinct branch, tag or commit refs. The adapter resolves both to immutable SHAs, fetches regular Git blobs, and indexes UTF-8 JS, JSX, TS, TSX, MJS and CJS source. The live verification compared `sindresorhus/is-stream` at `v3.0.0` and `v4.0.0`. Fetching consumes GitHub REST requests. The demo works without GitHub access.
 
-Default ceilings per revision are 200 files, 128 KiB per file, 5 MiB total, and 10,000 directed edges. The app rejects incomplete trees and oversized imports and shows parser diagnostics and unresolved relative imports separately. Configure an optional server-side `GITHUB_TOKEN` for a larger API allowance. Use the same slug to retry a failed import. Replacing the revisions of a ready import requires explicit repository deletion, which also removes its reports.
+The hosted free service limits each revision to 100 files and 1 MiB, with up to three repositories and twenty reports per workspace. The original checkout sample reserves the slug `tracepilot/checkout-api`. GitHub requests can encounter shared rate limits. Use the built-in demo for a presentation without GitHub dependency.
+
+Local default ceilings per revision are 200 files, 128 KiB per file, 5 MiB total, and 10,000 directed edges. The app rejects incomplete trees and oversized imports and shows parser diagnostics and unresolved relative imports separately. Configure an optional server-side `GITHUB_TOKEN` for a larger API allowance. Use the same slug to retry a failed import. Replacing the revisions of a ready import requires explicit repository deletion, which also removes its reports.
 
 ## Implementation
 
 | Area | Code | Responsibility |
 |---|---|---|
 | React + Vite | `client/src/features`, `components`, `lib` | Overview, repositories, interactive graph/list, review inspector and history. React Router handles navigation and TanStack Query caches API responses. |
-| Express + Node | `server/src/app.ts`, `server.ts` | Local HTTP boundary, Zod validation, structured errors, readiness and startup/shutdown |
+| Express + Node | `server/src/app.ts`, `server.ts` | Hosted sessions and local access boundary, Zod validation, structured errors, readiness and startup/shutdown |
 | MongoDB + Mongoose | `server/src/db` | Indexed source records, import edges, snapshot metadata, immutable review results and retryable cleanup |
 | Pure analysis | `server/src/analysis` | TypeScript AST parsing, path resolution, diff, deterministic reverse traversal, scoring and test ranking |
 | Provider and demo | `server/src/github`, `fixtures` | Immutable GitHub revisions or original text fixtures enter the same indexing path |
@@ -76,6 +80,6 @@ node tests/verify-runtime.mjs
 
 Integration, browser and restart tests use a running MongoDB instance on loopback with generated test database names. Set `TEST_MONGODB_URI` to another dedicated test server if needed. Playwright can use installed Microsoft Edge with `PLAYWRIGHT_CHANNEL=msedge`. The optional live check is `node tests/verify-runtime.mjs --github`.
 
-The verified run passed 24 unit tests, 6 real MongoDB integration tests and 6 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
+The verified run passed 24 unit tests, 7 real MongoDB integration tests and 15 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
 
 The checkout fixture, trace mark and interface were created for this assessment. Codex assisted with implementation, testing and documentation. The installed Frigga Code0 extension was used in VS Code during development. Exact activities are recorded in [development and verification notes](docs/TESTING.md). The public repository includes a GitHub Actions workflow for independent verification. See the [CI runs](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml).

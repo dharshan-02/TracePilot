@@ -1,4 +1,13 @@
-import { StrictMode, useEffect, useState, lazy, Suspense, Component, type ReactNode } from 'react'
+import {
+  StrictMode,
+  useContext,
+  useEffect,
+  useState,
+  lazy,
+  Suspense,
+  Component,
+  type ReactNode,
+} from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
@@ -14,12 +23,12 @@ import {
   Menu,
   Monitor,
   Network,
-  PanelLeft,
+  CircleUserRound,
   SquareTerminal,
   X,
 } from 'lucide-react'
 import '@fontsource-variable/geist'
-import { AccessGate } from './components/Access'
+import { AccessGate, GuestContext } from './components/Access'
 import { TraceMark, Empty } from './components/ui'
 import { Overview } from './features/Overview'
 import { Repositories, RepositoryDetail } from './features/Repositories'
@@ -39,6 +48,7 @@ const pages = [
   { path: '/history', name: 'History', icon: HistoryIcon },
 ]
 function Shell({ name, logout }: { name?: string; logout?: () => void }) {
+  const guest = useContext(GuestContext)
   const { pathname } = useLocation(),
     [open, setOpen] = useState(false)
   const active = pathname.startsWith('/reports')
@@ -85,8 +95,10 @@ function Shell({ name, logout }: { name?: string; logout?: () => void }) {
             <SquareTerminal size={18} />
           </span>
           <span>
-            <strong>{name ? 'Private workspace' : 'Local workspace'}</strong>
-            <small>{name ? 'Hosted on Render' : 'Engineering'}</small>
+            <strong>
+              {guest ? 'Demo workspace' : name ? 'Private workspace' : 'Local workspace'}
+            </strong>
+            <small>{guest ? '2-hour session' : name ? 'Personal account' : 'Engineering'}</small>
           </span>
           <Monitor size={14} />
         </div>
@@ -129,10 +141,10 @@ function Shell({ name, logout }: { name?: string; logout?: () => void }) {
           >
             {open ? <X size={18} /> : <Menu size={18} />}
           </button>
-          <PanelLeft size={16} className="desktop-icon" />
-          <span className="top-divider" />
-          <Link to="/">Workspace</Link>
-          <ChevronRight size={13} />
+          <Link className="desktop-icon" to="/">
+            Workspace
+          </Link>
+          <ChevronRight className="desktop-icon" size={13} />
           <b>{active}</b>
           <span className={'db-status ' + (health.data && !health.error ? 'online' : '')}>
             <i />
@@ -143,9 +155,34 @@ function Shell({ name, logout }: { name?: string; logout?: () => void }) {
                 : 'Database offline'}
           </span>
           {logout && (
-            <button className="compact" onClick={logout}>
-              Sign out
-            </button>
+            <details
+              className="account-menu"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.currentTarget.open = false
+                  e.currentTarget.querySelector('summary')?.focus()
+                }
+              }}
+            >
+              <summary aria-label="Workspace account">
+                <CircleUserRound size={19} />
+                <span>{guest ? 'Demo' : 'Account'}</span>
+              </summary>
+              <div className="panel">
+                <strong>{name}</strong>
+                {guest && (
+                  <small>
+                    This workspace expires after two hours. Download reports before signing out.
+                  </small>
+                )}
+                <button className="compact" onClick={logout}>
+                  Sign out
+                </button>
+              </div>
+            </details>
           )}
         </header>
         <main id="main">

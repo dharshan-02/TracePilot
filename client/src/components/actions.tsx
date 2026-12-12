@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { GuestContext } from './Access'
+import { useContext, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowDownToLine, FlaskConical, Plus } from 'lucide-react'
 import { api, useAction, useRead } from '../lib/api'
@@ -26,6 +27,9 @@ export function LoadDemo({ primary = false }: { primary?: boolean }) {
 }
 export function ImportButton({ primary = false }: { primary?: boolean }) {
   const [open, setOpen] = useState(false)
+  const guest = useContext(GuestContext)
+  if (guest)
+    return <span className="guest-note">Sign in with an account to import from GitHub.</span>
   return (
     <>
       <button className={primary ? 'primary' : ''} onClick={() => setOpen(true)}>

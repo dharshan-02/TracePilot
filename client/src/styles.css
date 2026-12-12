@@ -224,11 +224,6 @@ svg {
   color: #d5dae5;
   font-weight: 540;
 }
-.top-divider {
-  height: 15px;
-  width: 1px;
-  background: #353b46;
-}
 .db-status {
   margin-left: auto;
   display: inline-flex;
@@ -726,8 +721,8 @@ dialog label {
   display: flex;
   align-items: center;
   gap: 9px;
-  width: 152px;
-  padding: 10px 11px;
+  width: 158px;
+  padding: 10px 8px;
   border: 1.5px solid #525c70;
   border-radius: 7px;
   background: #202632;
@@ -762,7 +757,7 @@ dialog label {
 }
 .module strong {
   font-family: monospace;
-  font-size: 13px;
+  font-size: 12px;
 }
 .module > div {
   min-width: 0;
@@ -831,6 +826,9 @@ dialog label {
   width: 100%;
   color: #bdc6d6;
 }
+.graph-list .file-button .badge {
+  margin-left: auto;
+}
 .file-button.active {
   background: #292637;
   color: #d9caff;
@@ -893,7 +891,7 @@ pre {
 }
 .risk-score {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
 }
 .risk-score strong {
@@ -1172,8 +1170,7 @@ footer span {
     background: none;
     border: 0;
   }
-  .desktop-icon,
-  .top-divider {
+  .desktop-icon {
     display: none;
   }
   .topbar {
@@ -1335,29 +1332,162 @@ footer span {
     visibility: visible;
   }
 }
-
-.access {
-  max-width: 560px;
-  margin: 5vh auto;
+.guest-note,
+.save-note,
+.review-brief {
+  font-size: 13px;
+  color: #bac4d6;
 }
-.access .panel {
-  padding: 28px;
+.account-menu {
+  position: relative;
+  margin: 0;
 }
-.access h1 {
-  font-size: 26px;
-  letter-spacing: -0.7px;
+.account-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #39394e;
+  border-radius: 7px;
+  padding: 6px 10px;
+  background: #201f30;
 }
-.access h2 {
-  font-size: 18px;
+.account-menu summary::-webkit-details-marker {
+  display: none;
 }
-.access hr {
-  border: 0;
-  border-top: 1px solid #363c48;
-  margin: 25px 0;
+.account-menu .panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  display: grid;
+  gap: 12px;
+  width: 220px;
+  z-index: 4;
+  padding: 16px;
+  box-shadow: 0 12px 30px #03050b77;
 }
-.access form label {
-  margin-bottom: 12px;
+.account-menu strong {
+  overflow-wrap: anywhere;
+  color: #ececf8;
 }
-.access .topbar {
+.account-menu small {
+  color: #c1c8d9;
+  font-size: 12px;
+}
+.comparison .panel-content {
+  padding: clamp(15px, 2vw, 26px);
+}
+.comparison .compare-controls {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.comparison .compare-controls label {
+  padding: 18px;
+  background: #111620;
+  border: 1px solid #313946;
+  border-radius: 9px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  font-size: 14px;
+  color: #dce2f0;
+}
+.comparison .compare-controls label:last-child {
+  background: #1b1b2a;
+  border-color: #494062;
+}
+.comparison select {
+  font-size: 15px;
+  padding: 12px;
+}
+.save-note,
+.review-brief {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.save-note {
+  margin: 20px 0;
+}
+.save-note svg,
+.review-brief svg {
+  color: #b9aaff;
+}
+.review-brief {
+  border-left: 2px solid #b19df4;
+  padding: 4px 0 4px 14px;
+  line-height: 1.7;
+  margin: 0 0 20px;
+  overflow-wrap: anywhere;
+}
+.review-brief code {
+  color: #e0d8ff;
+  font-size: 13px;
+}
+.risk-score {
+  align-items: center;
   flex-wrap: wrap;
+}
+.risk-score strong {
+  font-variant-numeric: tabular-nums;
+}
+.path-detail span,
+.path-detail > div {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+button.file-button {
+  font-size: 12px;
+}
+.sidebar {
+  overflow-y: auto;
+}
+@media (max-width: 980px) {
+  .analysis-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .risk-score .badge {
+    margin-left: 5px;
+  }
+}
+@media (max-width: 620px) {
+  .account-menu summary span {
+    display: none;
+  }
+  .account-menu summary {
+    padding: 5px;
+  }
+  .comparison .compare-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .comparison .compare-controls label {
+    padding: 12px;
+    gap: 8px;
+  }
+  .comparison .panel-title {
+    flex-wrap: wrap;
+  }
+  .comparison .primary {
+    width: 100%;
+  }
+  .heading .actions {
+    gap: 6px;
+  }
+  .heading .actions :is(.btn, button) {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .topbar {
+    padding-inline: 12px;
+    gap: 5px;
+  }
+  .topbar b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .db-status {
+    white-space: nowrap;
+  }
 }

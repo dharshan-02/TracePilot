@@ -1,5 +1,29 @@
 # Verification record
 
+## Final clean build and submission checks · 12 December 2026
+
+Exported the Git index to a new directory with no private environment file. On Windows with Node 26.14.0, npm 11.21.3, real loopback MongoDB and Microsoft Edge, ran the following.
+
+| Command | Result |
+|---|---|
+| `npm ci`, `npm run lint`, `npm run typecheck` | All passed. npm printed an advisory about a future install-script policy for esbuild. |
+| `npm run test:unit` | 24 passed, zero failures or skips |
+| `npm run test:integration` | 7 passed, zero failures or skips |
+| `npm run build` | Both workspaces compiled and Vite generated the SPA |
+| `npm run test:e2e` with `PLAYWRIGHT_CHANNEL=msedge` | All 15 passed. Five workflows ran at 1440 × 900, 768 × 1024 and 360 × 800. |
+| `node tests/verify-runtime.mjs` | Exact saved result retrieved after stopping and starting Express |
+| `npm audit --omit=dev` | No known production dependency vulnerabilities reported |
+
+The separate live provider check, `node tests/verify-runtime.mjs --github`, returned `GITHUB_LIMIT` on the anonymous attempt. A retry using server-side authentication in the test process succeeded with three changed files between the two is-stream tags documented below. The deployed demo uses no GitHub requests. Live GitHub import on Render depends on its own upstream allowance.
+
+- [x] Compared the downloaded JSON with the saved report API response. Swapped revisions and restored the pair. Checked search recovery and an empty graph search.
+- [x] Used actual MongoDB accounts and guest sessions in isolated browser tests. The test-only loopback listener supplies the proxy protocol header. The production cookie flags are unchanged. The hosted checks use port 4199 in addition to 4197 for local mode.
+- [x] Captured and reviewed the entry, comparison and saved analysis layouts. The narrow report now starts with a list and retains the graph toggle. Set `TRACEPILOT_SCREENSHOTS=1` during browser tests to reproduce the captures in `output/playwright`.
+- [x] Replaced the guest import form with account guidance. Verified that guest access omits the action and authenticated users can open the import workflow.
+- [x] Closed the per-repository lock gap in quota checks with per-owner serialization for hosted writes. A regression test covers overlapping imports for one account and independent work for another.
+
+## Original baseline
+
 Local checks were executed on 11 December 2026 with Windows, Node 26.14.0, npm 11.21.3, MongoDB Community 8.2.6, MongoDB Atlas, Playwright 1.66.0 and installed Microsoft Edge. The backend and client compile under TypeScript 5.9.3. Test databases use unique generated names on the local MongoDB service. No production data is cleared by these suites.
 
 | Check | Actual outcome |

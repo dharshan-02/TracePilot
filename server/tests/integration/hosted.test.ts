@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import mongoose from 'mongoose'
 import request from 'supertest'
+import { scope } from '../../src/auth/scope.js'
+import { storeRepository } from '../../src/db/workspace.js'
+import { demoRevisions } from '../../src/fixtures/demo.js'
 import { makeApp } from '../../src/app.js'
 import { prepareModels, File, Dependency, Repo, Snapshot, Analysis } from '../../src/db/models.js'
 const dbName = 'tracepilot_host_test_' + randomUUID().replaceAll('-', ''),
@@ -132,4 +135,26 @@ test('private demo, source, graph, history, report and deletes stay isolated bet
     .get('/api/v1/analyses/' + report._id)
     .set(a)
     .expect(200)
+})
+
+test('quota checks serialize writes per account while other owners remain independent', async () => {
+  const identity = {
+    owner: 'account:' + randomUUID(),
+    name: 'Reviewer',
+    guest: false,
+    expires: Date.now() + 60000,
+  }
+  const store = (slug: string) =>
+    storeRepository(slug, 'github', async () => demoRevisions().slice(0, 2))
+  await scope.run(identity, async () => {
+    await assert.rejects(store('tracepilot/checkout-api'), { code: 'DEMO_RESERVED' })
+    await store('review/a')
+    await store('review/b')
+    const last = store('review/c')
+    await assert.rejects(store('review/d'), { code: 'BUSY' })
+    await scope.run({ ...identity, owner: 'account:' + randomUUID() }, () => store('review/c'))
+    await last
+    await assert.rejects(store('review/d'), { code: 'WORKSPACE_LIMIT' })
+    assert.equal(await Repo.countDocuments({ owner: identity.owner }), 3)
+  })
 })

@@ -1,6 +1,6 @@
-# Local REST API
+# TracePilot REST API
 
-The SPA and production API share one loopback origin. Prefix the routes below with `/api/v1`. Every mutation requires `X-TracePilot-Client: workspace`. Send JSON bodies using `Content-Type: application/json`. IDs are 24 lowercase hexadecimal MongoDB ObjectIds. Resource payloads use `_id` as their public identifier.
+The local SPA and API share one loopback origin. The public SPA uses same-origin rewrites to Render and requires a session for workspace routes. Prefix the routes below with `/api/v1`. Every mutation requires `X-TracePilot-Client: workspace`. Send JSON bodies using `Content-Type: application/json`. IDs are 24 lowercase hexadecimal MongoDB ObjectIds. Resource payloads use `_id` as their public identifier.
 
 | Method | Route | Result |
 |---|---|---|

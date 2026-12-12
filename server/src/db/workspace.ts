@@ -10,6 +10,11 @@ import type { Revision } from '../fixtures/demo.js'
 import { Problem, required } from '../lib/errors.js'
 import { Repo, Snapshot, File, Dependency, Analysis } from './models.js'
 const busy = new Set<string>()
+// Hosted quotas span all repositories. Serialize writes per owner on our single instance.
+function writerKey(slug: string) {
+  const identity = scope.getStore()
+  return identity ? 'owner:' + identity.owner : 'local:' + slug
+}
 async function exclusive<T>(key: string, action: () => Promise<T>) {
   if (busy.has(key))
     throw new Problem(409, 'BUSY', 'A workspace operation is in progress. Retry shortly.')
@@ -43,7 +48,13 @@ export async function storeRepository(
   provider: 'demo' | 'github',
   getRevisions: () => Promise<Revision[]>,
 ) {
-  return exclusive((owned().owner ?? 'local') + ':' + slug, async () => {
+  return exclusive(writerKey(slug), async () => {
+    if (provider === 'github' && slug === 'tracepilot/checkout-api')
+      throw new Problem(
+        409,
+        'DEMO_RESERVED',
+        'This repository name is reserved for the checkout demo.',
+      )
     let repo = await Repo.findOne({ ...owned(), slug })
     if (repo?.status === 'ready') {
       if (provider === 'demo') return repo
@@ -127,7 +138,7 @@ export async function readyRepo(id: string | mongoose.Types.ObjectId) {
 }
 export async function deleteRepository(id: string) {
   const repo = required(await Repo.findOne({ _id: id, ...owned() }).exec(), 'Repository')
-  return exclusive((owned().owner ?? 'local') + ':' + repo.slug, async () => {
+  return exclusive(writerKey(repo.slug), async () => {
     repo.status = 'deleting'
     await repo.save()
     await clearChildren(repo._id)
@@ -163,7 +174,7 @@ export async function createReport(
   title?: string,
 ) {
   const repo = await readyRepo(repoId)
-  return exclusive((owned().owner ?? 'local') + ':' + repo.slug, async () => {
+  return exclusive(writerKey(repo.slug), async () => {
     await readyRepo(repoId)
     const snaps = await Snapshot.find({ repositoryId: repoId, _id: { $in: [baseId, targetId] } })
     if (snaps.length !== 2)
