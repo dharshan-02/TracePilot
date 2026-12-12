@@ -1,5 +1,9 @@
 # TracePilot
 
+[**Open the live demo**](https://tracepilot-dharshan-02.vercel.app/) · [API health](https://tracepilot-api-dharshan-02.onrender.com/health) · [Deployment guide](docs/DEPLOYMENT.md)
+
+Choose **Try the demo** and then **Run analysis**. A private two-hour workspace opens with three sample revisions. The free API may take a minute to wake up. Create an account only if you need persistent history or GitHub import.
+
 Understand the impact before you ship. TracePilot helps a code reviewer trace a JavaScript or TypeScript change through the files that import it. A saved review combines the source diff, direct and indirect dependents, a reproducible priority score, and existing tests worth inspecting.
 
 ![TracePilot overview with a saved checkout review](docs/images/overview.png)
@@ -72,6 +76,6 @@ node tests/verify-runtime.mjs
 
 Integration, browser and restart tests use a running MongoDB instance on loopback with generated test database names. Set `TEST_MONGODB_URI` to another dedicated test server if needed. Playwright can use installed Microsoft Edge with `PLAYWRIGHT_CHANNEL=msedge`. The optional live check is `node tests/verify-runtime.mjs --github`.
 
-The verified run passed 24 unit tests, 4 real MongoDB integration tests and 6 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
+The verified run passed 24 unit tests, 6 real MongoDB integration tests and 6 browser tests. Lint, typecheck, production build, live public import and restart persistence also passed. See [executed tests and debugging notes](docs/TESTING.md), [API examples](docs/API.md), [security controls](docs/SECURITY.md), [known limitations](docs/LIMITATIONS.md), [architecture decisions](docs/DECISIONS.md), [assessment checklist](docs/ASSESSMENT_CHECKLIST.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), and the [interview walkthrough](docs/WALKTHROUGH.md).
 
 The checkout fixture, trace mark and interface were created for this assessment. Codex assisted with implementation, testing and documentation. The installed Frigga Code0 extension was used in VS Code during development. Exact activities are recorded in [development and verification notes](docs/TESTING.md). The public repository includes a GitHub Actions workflow for independent verification. See the [CI runs](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml).

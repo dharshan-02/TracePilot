@@ -22,6 +22,14 @@ The live import compared `sindresorhus/is-stream` at `6913e344ab2dd63041bb7c0309
 
 On 12 December 2026, exported the staged Git tree into a fresh temporary directory, verified it contained no private .env, ran npm ci and the production build, then executed the process-restart probe against real local MongoDB. All steps passed. The separately running Atlas-backed application reopened the original session-expiry report after the overnight restart.
 
+## Hosted verification on 12 December 2026
+
+The expanded integration suite passed all six cases, including account authentication, session rotation, origin rejection, guest expiry fields and owner isolation. The 24 unit tests and six desktop/mobile browser tests also passed. [GitHub Actions for the deployed configuration](https://github.com/dharshan-02/TracePilot/actions/runs/48929746017) reproduced the checks with MongoDB 8 and Chromium.
+
+In Brave, opened the public Vercel address, started a guest workspace, ran the session-expiry analysis and reloaded its saved report. It showed one changed file, one direct dependent, two indirect dependents and two existing tests. Signed out to return to the demo entry screen.
+
+Run `node tests/verify-hosted.mjs` manually to check the deployed app. It passed against production with two new guest sessions. It checks health, the public page, cookie flags, unauthenticated and cross-origin rejection, snapshot indexing, graph retrieval, persisted report equality, cross-session isolation, guest import restrictions, cleanup and logout. It deletes only its own sample repository. The script consumes live requests and stays outside CI.
+
 ## Reproduction
 
 Start a test MongoDB service and run the commands in the [README](../README.md). Integration tests override the database name on every connection. The restart probe uses port 4198. Playwright starts the compiled Express server on port 4197 and refuses to reuse an existing server. Build before running either. E2E teardown removes the suite's generated namespace. The test service can be configured with `TEST_MONGODB_URI`.

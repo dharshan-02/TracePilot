@@ -35,4 +35,4 @@ Repeated the unit, real MongoDB integration and desktop/mobile browser suites be
 
 ## Hosted edition
 
-Implemented private account and expiring guest sessions, resource ownership, hosted API configuration, Render blueprint and Vercel proxy configuration. Render returned a ready health check with a scoped Atlas account. Vercel's initial import rejected a computed rewrite destination, so the configuration now uses static public destinations in vercel.json. Public frontend verification is pending.
+Implemented private account and expiring guest sessions, resource ownership, hosted API configuration, Render blueprint and Vercel proxy configuration. Render returned a ready health check with a scoped Atlas account. Vercel's initial import rejected a computed rewrite destination, so the configuration now uses static public destinations in vercel.json. The [Vercel production frontend](https://tracepilot-dharshan-02.vercel.app/) is live. Browser comparison, reload and logout passed. The production smoke test verified two isolated sessions, persistent analysis, access controls and cleanup. The expanded suite passed 24 unit, 6 integration and 6 browser tests.
