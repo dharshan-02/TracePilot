@@ -1,4 +1,11 @@
+[← TracePilot](../README.md) · [All guides](../README.md#documentation) · [Deployment](DEPLOYMENT.md)
+
 # Security and operating boundary
+
+> [!IMPORTANT]
+> Keep local mode on loopback. Any local process with access to this workspace can read its data. Use [hosted mode](DEPLOYMENT.md) for public access.
+
+## Trust boundary
 
 TracePilot trusts the local workstation user, the configured MongoDB server and the installed application. GitHub responses, source paths/text, HTTP bodies and browser origins are untrusted inputs.
 
@@ -17,10 +24,20 @@ TracePilot trusts the local workstation user, the configured MongoDB server and 
 | Report export | Retrieve the report through the owner-scoped service. Use a generated filename, private no-store responses, format allowlist, rate limit and variable Markdown code fences around user-controlled text. |
 | Stored data | Local mode has one workspace. Hosted reads verify the session owner of the parent repository before returning snapshot data. Reports reference validated snapshot pairs. Source and history can be removed through the confirmed cascading-delete workflow. |
 
+## Secrets and network access
+
 Use a dedicated database and least-privilege credentials. Keep Atlas network access restricted. Rotate credentials shared in messages and update the ignored local environment before restarting. The optional GitHub token should be scoped to public read access.
 
-The API allows 600 requests per minute per client, with up to eight import attempts per minute by default. Limits reset with the local process. The GitHub adapter retries a transient server error once for a GET. An upstream 403/429 produces actionable feedback and a failed parent that can be retried. GitHub sets the applicable upstream quota.
+## Request limits
 
-Local and account source text remains in MongoDB until repository deletion. Guest data expires after two hours and is removed asynchronously. Downloaded reports contain file paths, reasons, revision identifiers and analysis evidence. Keep those files private. The report download excludes source text, passwords and session cookies. Import only public repositories you have permission to store and inspect. Their original licenses and notices continue to apply. The app does not redistribute imported source as fixtures. Direct database administrators and other programs running as the same local user are inside the trust boundary.
+The API allows 600 requests per minute per client, with up to eight import attempts per minute by default. The [hosted configuration](../render.yaml) lowers imports to three per minute. Limits reset with the local process. The GitHub adapter retries a transient server error once for a GET. An upstream 403/429 produces actionable feedback and a failed parent that can be retried. GitHub sets the applicable upstream quota.
 
-Hosted mode adds Mongo-backed sessions, server-derived owner filters, exact origin checks and expiring demo workspaces. See [deployment](DEPLOYMENT.md). Avoid tunneling this local API, binding Vite to the LAN, or configuring a public reverse proxy. Automated tests use separate randomly named database namespaces with guarded cleanup.
+## Retention and sharing
+
+Local and account source text remains in MongoDB until repository deletion. Guest data expires after two hours and is removed asynchronously.
+
+Downloaded reports contain file paths, reasons, revision identifiers and analysis evidence. Keep those files private. The report download excludes source text, passwords and session cookies. Import only public repositories you have permission to store and inspect. Their original licenses and notices continue to apply. The app does not redistribute imported source as fixtures. Direct database administrators and other programs running as the same local user are inside the trust boundary.
+
+## Deployment checks
+
+Hosted mode adds Mongo-backed sessions, server-derived owner filters, exact origin checks and expiring demo workspaces. See [deployment](DEPLOYMENT.md) and [session handling](../server/src/auth/http.ts). Avoid tunneling this local API, binding Vite to the LAN, or configuring a public reverse proxy. Automated tests use separate randomly named database namespaces with guarded cleanup.
