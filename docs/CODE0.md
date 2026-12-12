@@ -1,4 +1,8 @@
+[← TracePilot](../README.md) · [All guides](../README.md#documentation) · [Test results](TESTING.md)
+
 # Code0 development evidence
+
+[PR pagination](#1-pull-request-pagination) · [Graph traversal](#2-dependency-traversal) · [MongoDB deletion](#3-mongodb-deletion) · [GitHub sign-in](#4-github-sign-in) · [Reproduce](#reproduce-the-checks)
 
 These four conversations took place in the TracePilot workspace in VS Code using the [Frigga Code0 extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0). CodeZero Chat used OpenRouter's free models, switching models on some turns when a provider was busy. I gave it public code excerpts or descriptions of the behavior under review. The screenshots show the questions and answers, cropped to the editor area. Click a screenshot to open it at full size.
 
