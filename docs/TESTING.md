@@ -1,5 +1,9 @@
 # Verification record
 
+## Interactive Code0 review · 13 December 2026
+
+The new PR pagination regression passed. The full suite passed 36 unit, 8 integration and 21 browser tests across three viewport sizes. Lint, type checking, production build, process restart, the separate graph check and the production dependency audit passed. See [CodeZero Chat screenshots and corrections](CODE0.md).
+
 ## GitHub discovery and onboarding · 12 December 2026
 
 Passed 35 unit, 8 integration and 21 browser tests on Windows, using real MongoDB and Edge. The browser suite covers seven workflows on desktop, tablet and mobile, including the guided review and sign-in. Automated OAuth tests use a controlled provider for the exchange and identity lookup. They exercise actual Express redirects, cookies, state rejection, session rotation, MongoDB persistence and sign-out. Live provider consent requires a separate check.
@@ -74,6 +78,10 @@ Start a test MongoDB service and run the commands in the [README](../README.md).
 
 For Windows with Edge installed, set `$env:PLAYWRIGHT_CHANNEL='msedge'` in PowerShell before `npm run test:e2e`. Otherwise install Playwright Chromium with `npx playwright install chromium`. The supplied GitHub Actions workflow uses Chromium and a MongoDB service container. Results for published commits appear in [GitHub Actions](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml).
 
+## Independent traversal check
+
+After `npm run build`, run `node tests/verify-traversal.mjs`. This [standalone check](../tests/verify-traversal.mjs) passed for all 512 directed graphs on three files, including self-imports, with each of the seven nonempty sets of changes. It uses Floyd–Warshall on the original imports as an independent reference for the reverse breadth-first search. For each of the 3,584 cases it checks reachability, shortest distance, a valid nearest seed and each predecessor step. It also compares results with reversed and duplicated seeds. This check is separate from the unit test count.
+
 ## Coverage
 
 - **Engine.** Both checkout scenarios have exact path/count expectations. Cases cover imports/re-exports, TSX, literal loads, extension and index lookup, JS→TS fallback, path escapes, syntax diagnostics, unresolved relative imports, duplicate/evidence bounds, hashes, line changes, oversized diff, rename treatment, cycles, shortest paths, multiple seeds, union provenance, deletion, excluded tests, weak naming evidence, empty results, score weights and maximum bound.
@@ -91,7 +99,15 @@ For Windows with Edge installed, set `$env:PLAYWRIGHT_CHANNEL='msedge'` in Power
 
 ## AI tools
 
-Codex implemented and tested the project. During development the installed Frigga Code0 2.3.0 extension was activated in a VS Code extension host with `server/src/analysis/impact.ts` open. The host ran Code0's `code0.toggleInlineBlame` and `codezero.tool.tracing` (Functions) commands and confirmed that both returned with the extension active. This records extension use. Code generation and test results in this handoff are attributed to Codex and the executed test tools. No Code0 chat transcript or organization-wide analysis is claimed. [Code0 Marketplace listing](https://marketplace.visualstudio.com/items?itemName=frigga.code0)
+Codex implemented and tested the project. During development the installed Frigga Code0 2.3.0 extension was activated in a VS Code extension host with `server/src/analysis/impact.ts` open. The host ran Code0's `code0.toggleInlineBlame` and `codezero.tool.tracing` (Functions) commands and confirmed that both returned with the extension active. This records extension use. Code generation and test results in this handoff are attributed to Codex and the executed test tools. The subsequent [interactive reviews](CODE0.md) used the signed-in VS Code workspace. [Code0 Marketplace listing](https://marketplace.visualstudio.com/items?itemName=frigga.code0)
+
+### CodeZero Git Tree in VS Code
+
+[![CodeZero showing TracePilot's main branch, review branches and commits in VS Code](images/code0-git-tree.jpg)](images/code0-git-tree.jpg)
+
+CodeZero initially showed an empty Git history even though Git recognized the checkout. The VS Code extension host had inherited a count of process-specific Git settings without all the matching values. Reopening just the project with a clean Git environment restored the tree. No repository initialization, history rewrite or global Git configuration change was needed.
+
+The screenshot shows [5380ff5](https://github.com/dharshan-02/TracePilot/commit/5380ff51bf6ef7d07f53caefcc4b49c27e969d1d) at the tip of both `main` and `origin/main` at review time. I checked this against `git rev-parse HEAD` and `git log --first-parent`. The tree distinguishes the review commits from the squash merges that reached production.
 
 ### Local Code0 review evidence
 
@@ -104,4 +120,4 @@ During submission review, the VS Code host ran Code0 commands on the cycle guard
 | What survives when a user deletes one report? | The catalog located `clearChildren` and `deleteRepository` in [workspace.ts](../server/src/db/workspace.ts). It inferred `analysises` for the Analysis model. | The actual Mongoose value of `Analysis.collection.name` is `analyses`. [Database tests](../server/tests/integration/workspace.test.ts) check the stored report against the API and verify report-only deletion retains the indexed data. Deleting the whole repository leaves all five workspace collections empty in the isolated test database. |
 | Which picker paths require separate checks? | [actions.tsx](../client/src/components/actions.tsx) imports [GitHubPicker.tsx](../client/src/components/GitHubPicker.tsx). The index identified `RepositoryPicker`, `PullPicker`, `BranchPicker` and the server-side `catalogRouter`. | Reviewed [catalog tests](../server/tests/unit/catalog.test.ts) for public field filtering, unsupported branches and inaccessible pull requests. The live import walkthrough is recorded above. |
 
-The index served as a navigation aid. Dynamic route construction and inferred collection names require source and runtime checks. The local catalog is excluded from the submission. No hosted Code0 chat response or team repository upload is claimed.
+The index served as a navigation aid. Dynamic route construction and inferred collection names require source and runtime checks. The local catalog is excluded from the submission. The [later conversations](CODE0.md) used short public examples in the chat.

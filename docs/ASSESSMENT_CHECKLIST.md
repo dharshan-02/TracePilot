@@ -13,8 +13,8 @@
 | Public repository import | Immutable SHA resolution, bounded GitHub adapter and retryable import state | Provider unit cases plus live is-stream tag comparison |
 | Validation and recovery | Bounded inputs, public-host restrictions, size limits, structured errors, confirm/cancel flows, retry UI | Negative API tests, induced failed network read followed by successful UI retry |
 | Maintainability and conventions | Typed npm workspaces, modular analysis/service/provider separation, public view builders, lockfile, ESLint and Prettier | Locked install, lint, typecheck and production build passed |
-| Testing and debugging | Built-in Node test runner, Supertest, Playwright and separate process-restart probe | 35 unit, 8 integration, 21 E2E passed. Debugging evidence in TESTING.md |
-| AI tool usage | Frigga Code0 for VS Code, its local indexer and Codex assistance | [Four development activities](../README.md#ai-development-experience) and [independent checks](TESTING.md#ai-tools) |
+| Testing and debugging | Built-in Node test runner, Supertest, Playwright and separate process-restart probe | 36 unit, 8 integration, 21 E2E passed. Debugging evidence in TESTING.md |
+| AI tool usage | Frigga Code0 Chat, Git Tree, local indexer and Codex assistance | [Four conversations and screenshots](CODE0.md) and [independent checks](TESTING.md#ai-tools) |
 | GitHub and documentation | Public GitHub repository, CI workflow, real screenshots, README, API/architecture/decision/security/limitations docs | Local verification completed. Review the [published source](https://github.com/dharshan-02/TracePilot) and [CI runs](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml). |
 | Access isolation | Expiring guests, account login, MongoDB sessions, origin checks, owner and quota controls | Browser sign-in and logout, scoped API tests, two-session production smoke test |
 | Independent understanding | WALKTHROUGH.md ties interview questions to actual code and reproducible fixture arithmetic | Demonstrate import evidence, reverse path, review calculation and history reopening |

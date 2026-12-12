@@ -61,6 +61,32 @@ test('picker returns valid branches and filters PRs without a public head', asyn
     [{ number: 3, title: 'Review', from: 'topic', to: 'main' }],
   )
 })
+test('a full page of inaccessible PRs still leads to the next public PR', async () => {
+  const adapter: typeof fetch = async (input) => {
+    const url = new URL(String(input))
+    if (!url.pathname.endsWith('/pulls')) return Response.json(fixture)
+    assert.equal(url.searchParams.get('per_page'), '20')
+    const hidden = [null, { private: true }, { private: false, visibility: 'internal' }]
+    const pull = (number: number, repo: (typeof hidden)[number] | typeof fixture) => ({
+      number,
+      title: 'Review',
+      head: { ref: 'topic', repo },
+      base: { ref: 'main' },
+    })
+    if (url.searchParams.get('page') === '1')
+      return Response.json(
+        Array.from({ length: 20 }, (_, i) => pull(i + 1, hidden[i % hidden.length])),
+      )
+    assert.equal(url.searchParams.get('page'), '2')
+    return Response.json([pull(21, fixture)])
+  }
+  const loadPage = (page: number) => catalog('options', { ...query, kind: 'pulls', page }, adapter)
+  assert.deepEqual(await loadPage(1), { items: [], more: true })
+  assert.deepEqual(await loadPage(2), {
+    items: [{ number: 21, title: 'Review', from: 'topic', to: 'main' }],
+    more: false,
+  })
+})
 test('private projects, arbitrary hosts, query injection and excessive pages cannot reach picker data', async () => {
   let calls = 0
   const adapter: typeof fetch = async () => {

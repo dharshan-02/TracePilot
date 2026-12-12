@@ -69,3 +69,7 @@ Browser checks caught horizontal overflow during page entry and a keyboard focus
 ## Assessment verification · 12 December 2026
 
 Reviewed the committed application using the Code0 extension's local indexer and added regression assertions for traversal order, OAuth origin and redirect handling, and report persistence and deletion. All 35 unit, 8 integration and 21 browser tests passed with lint, type checking, build, restart persistence and the production dependency audit. On the new production domain, verified guest isolation, login, picker discovery, PR import, saved history and all three download formats. See [review evidence](TESTING.md#ai-tools).
+
+## CodeZero Chat evidence · 13 December 2026
+
+Verified CodeZero Git Tree against Git history, recorded four [interactive reviews](CODE0.md) in VS Code and checked the advice against the source and tests. Added a two-page PR regression and a separate exhaustive traversal check on three-file graphs. All 65 automated tests passed. No runtime behavior changed.
