@@ -13,7 +13,21 @@
   <a href="https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml"><img src="https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml/badge.svg?branch=main" alt="TracePilot continuous integration on main"></a>
 </p>
 
-**Which files depend on this change, and what should I test first?** TracePilot compares two revisions of a JavaScript or TypeScript project. It follows imports back to the files that use the changed code, shows the path to each dependent and recommends existing tests to inspect.
+**TracePilot** helps developers review JavaScript and TypeScript changes before merging them.
+
+## Problem Statement
+
+A one-line change to a session expiry check can affect both account access and checkout, even when neither route appears in the diff. To spot that connection, a reviewer has to trace imports through shared middleware and find the tests that exercise those paths. As dependencies grow, it becomes easier to overlook an affected file.
+
+## Solution
+
+TracePilot compares two revisions or a public GitHub pull request. It follows imports backwards from each changed file to answer three review questions.
+
+| Review question | What TracePilot shows |
+| --- | --- |
+| Which files could be affected? | An interactive graph of direct and indirect dependents, with a path back to the change |
+| What deserves attention first? | A review priority score with a breakdown of dependency reach, change size, critical modules and gaps in test recommendations |
+| Which tests should I run? | A ranked list of existing tests with the import path or filename match behind each suggestion |
 
 ## Try a review
 
