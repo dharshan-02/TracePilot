@@ -5,6 +5,7 @@ import { posix } from 'node:path'
 import { limits } from '../config.js'
 import { Problem } from '../lib/errors.js'
 export const extensions = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']
+export const parserVersion = 'ts-ast-v3'
 const excluded =
   /(^|\/)(?:node_modules|vendor|dist|build|coverage|\.git|\.next|\.env[^/]*|credentials?|secrets?|private[-_]key)(?:[./]|$)|(?:\.min|\.bundle|\.generated|\.d)\.[^.]+$/i
 export function configPath(path: string) {
@@ -134,15 +135,24 @@ export function indexFiles(sources: Source[], configs: Source[] = []) {
             node.moduleSpecifier.text,
             ts.isExportDeclaration(node) ? 're-export' : 'import',
           )
-      } else if (
-        ts.isCallExpression(node) &&
-        node.arguments.length === 1 &&
-        ts.isStringLiteralLike(node.arguments[0])
-      ) {
-        if (node.expression.kind === ts.SyntaxKind.ImportKeyword)
-          capture(node, node.arguments[0].text, 'dynamic import')
-        if (ts.isIdentifier(node.expression) && node.expression.text === 'require')
-          capture(node, node.arguments[0].text, 'require')
+      } else if (ts.isImportEqualsDeclaration(node)) {
+        // TypeScript represents import x = require("...") separately from call expressions.
+        const ref = node.moduleReference
+        if (ts.isExternalModuleReference(ref) && ts.isStringLiteralLike(ref.expression))
+          capture(node, ref.expression.text, 'import equals')
+      } else if (ts.isCallExpression(node)) {
+        const [specifier] = node.arguments
+        if (specifier && ts.isStringLiteralLike(specifier)) {
+          // Only import() accepts a second argument for import options.
+          if (node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments.length <= 2)
+            capture(node, specifier.text, 'dynamic import')
+          else if (
+            node.arguments.length === 1 &&
+            ts.isIdentifier(node.expression) &&
+            node.expression.text === 'require'
+          )
+            capture(node, specifier.text, 'require')
+        }
       }
       const children: ts.Node[] = []
       ts.forEachChild(node, (child) => {

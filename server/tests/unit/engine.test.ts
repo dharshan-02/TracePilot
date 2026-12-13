@@ -80,6 +80,48 @@ test('AST collects re-exports, side effects, TSX, index resolution, JS remapping
   assert.equal(i.files[0].unresolved, 1)
   assert.equal(i.files[0].parseErrors, 0)
 })
+test('TypeScript import assignments resolve external module references but skip namespace aliases', () => {
+  const snapshot = index({
+    'dep.ts': 'export = 42',
+    'consumer.ts': [
+      'import dep = require("./dep")',
+      'import missing = require("./absent")',
+      'import external = require("external")',
+      'import alias = Namespace.Value',
+    ].join('\n'),
+  })
+  assert.deepEqual(snapshot.edges, [
+    {
+      from: 'consumer.ts',
+      to: 'dep.ts',
+      evidence: [{ kind: 'import equals', line: 1, specifier: './dep' }],
+    },
+  ])
+  const consumer = snapshot.files.find((f) => f.path === 'consumer.ts')!
+  assert.equal(consumer.parseErrors, 0)
+  assert.equal(consumer.unresolved, 1)
+  assert.match(consumer.warnings[0], /Line 2 .*unresolved .\/absent/)
+})
+
+test('dynamic import accepts options without treating computed paths or multi-argument require as imports', () => {
+  const snapshot = index({
+    'dep.ts': 'export const id = 42',
+    'consumer.ts': [
+      'const load = () => import("./dep", { with: {} })',
+      'import(name, {})',
+      'require("./dep", {})',
+      'import("./dep", {}, {})',
+    ].join('\n'),
+  })
+  assert.deepEqual(snapshot.edges, [
+    {
+      from: 'consumer.ts',
+      to: 'dep.ts',
+      evidence: [{ kind: 'dynamic import', line: 1, specifier: './dep' }],
+    },
+  ])
+})
+
 test('scope rejects escapes and generated files, malformed syntax suppresses risk', () => {
   for (const p of ['../a.ts', 'a\\b.js', 'dist/a.ts', 'a.min.js', '.env.ts', 'credentials.js'])
     assert.equal(eligible(p), false)
