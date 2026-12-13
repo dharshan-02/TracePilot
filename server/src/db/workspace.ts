@@ -2,7 +2,7 @@ import mongoose from 'mongoose'
 import { snapshotView } from './views.js'
 import { owned, expiry, scope } from '../auth/scope.js'
 import { limits } from '../config.js'
-import { indexFiles } from '../analysis/indexer.js'
+import { indexFiles, parserVersion } from '../analysis/indexer.js'
 import { analyze } from '../analysis/report.js'
 import { lineDiff } from '../analysis/compare.js'
 
@@ -101,7 +101,7 @@ export async function storeRepository(
           ...expiry(),
           order,
           skipped: rev.skipped,
-          parserVersion: 'ts-ast-v2',
+          parserVersion,
           aliasCount: index.aliasCount,
           configWarnings: index.configWarnings,
           fileCount: index.files.length,

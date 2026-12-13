@@ -37,6 +37,8 @@ The GitHub adapter accepts a canonical public PR URL. Only the validated owner, 
 
 ## Source indexing
 
+New snapshots use parser version `ts-ast-v3`. It recognizes TypeScript import assignments such as `import dep = require("./dep")` and literal dynamic imports with options such as `import("./dep", {})`. Both use the same path and alias resolution as ordinary imports. Existing snapshots and reports keep their original edges. A fresh import is required to apply the new parser to an older repository.
+
 [The indexer](../server/src/analysis/indexer.ts) identifies the TypeScript compiler's source kind from the filename. It iteratively walks the parsed syntax tree. Import declarations, re-exports, side-effect imports, literal require calls and literal dynamic imports contribute edges. A set of snapshot paths bounds all resolution. Candidates include the literal POSIX path, supported extensions in the order ts, tsx, js, jsx, mjs, cjs, and their directory indexes. An explicit .js specifier can fall back to .ts or .tsx. External names and nonliteral expressions have no resolved edge.
 
 Each file carries a SHA-256 content hash, byte count, test marker and diagnostics. Each importer/dependency pair is unique within a snapshot. Up to eight occurrences preserve 1-based line numbers, literal specifiers and relation kinds. Unresolved relative and matched alias imports increment a separate counter. No compiler configuration or repository plugin runs.

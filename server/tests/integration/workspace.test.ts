@@ -161,6 +161,44 @@ test('input errors, local origin, malformed requests and database invariants', a
     { code: 11000 },
   )
 })
+test('import assignment and lazy import evidence survive indexing, analysis and reload', async () => {
+  const repo = await storeRepository('acme/imports', 'github', async () =>
+    ['base', 'head'].map((ref, i) => ({
+      ref,
+      revision: ref,
+      skipped: 0,
+      configs: [
+        { path: 'tsconfig.json', content: '{"compilerOptions":{"paths":{"@lib/*":["./lib/*"]}}}' },
+      ],
+      files: [
+        { path: 'lib/dep.ts', content: 'export = ' + i },
+        { path: 'consumer.ts', content: 'import dep = require("@lib/dep"); export const id = dep' },
+        { path: 'test.ts', content: 'void import("./consumer", {})' },
+      ],
+    })),
+  )
+  const root = '/api/v1/repositories/' + repo._id
+  const [base, head] = (await api.get(root + '/snapshots').expect(200)).body.data
+  assert.equal(head.parserVersion, 'ts-ast-v3')
+  assert.equal(head.aliasCount, 1)
+  const file = await api
+    .get('/api/v1/snapshots/' + head._id + '/file')
+    .query({ path: 'consumer.ts' })
+    .expect(200)
+  assert.equal(file.body.data.imports[0].evidence[0].kind, 'import equals via paths')
+  assert.equal(file.body.data.importers[0].evidence[0].kind, 'dynamic import')
+  const report = await api
+    .post(root + '/analyses')
+    .set(header)
+    .send({ baselineSnapshotId: base._id, targetSnapshotId: head._id })
+    .expect(201)
+  const saved = (await api.get('/api/v1/analyses/' + report.body.data._id).expect(200)).body.data
+  assert.deepEqual(saved.result.metrics, { changed: 1, direct: 1, indirect: 0, tests: 1 })
+  assert.equal(saved.result.tests[0].reason, 'Transitive import')
+  assert.equal(saved.result.tests[0].distance, 2)
+  await api.delete(root).set(header).expect(204)
+})
+
 test('failed imports cannot be analyzed and retry clears partial records', async () => {
   const revisions = demoRevisions()
   await assert.rejects(

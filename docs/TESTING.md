@@ -6,14 +6,14 @@
 
 ## Verification record
 
-**13 December 2026** · The full suite passed after adding the [PR pagination regression](CODE0.md#1-pull-request-pagination).
+**13 December 2026** · The full suite passed after the [dependency indexing and recovery fixes](#debugging-evidence). It includes the [PR pagination regression](CODE0.md#1-pull-request-pagination).
 
 | Suite | Passed | What it verifies |
 | --- | ---: | --- |
-| [Unit](../server/tests/unit) | 36 | Indexing, alias resolution, impact, scoring and GitHub response handling |
-| [Integration](../server/tests/integration) | 8 | Express routes, MongoDB writes, ownership, auth and cleanup |
-| [Browser](../tests/e2e) | 21 | Seven workflows at 1440 × 900, 768 × 1024 and 360 × 800 |
-| **Total** | **65** | **Automated test cases** |
+| [Unit](../server/tests/unit) | 38 | Indexing, alias resolution, impact, scoring and GitHub response handling |
+| [Integration](../server/tests/integration) | 9 | Express routes, MongoDB writes, ownership, auth and cleanup |
+| [Browser](../tests/e2e) | 24 | Eight workflows at 1440 × 900, 768 × 1024 and 360 × 800 |
+| **Total** | **71** | **Automated test cases** |
 
 Lint, type checking, the production build, restart persistence and the independent graph check passed separately. At verification time `npm audit --omit=dev` reported no known production dependency vulnerabilities. See the [workflow](../.github/workflows/ci.yml) for checks run on each push and pull request.
 
@@ -73,6 +73,9 @@ After `npm run build`, run `node tests/verify-traversal.mjs`. This [standalone c
 
 | Problem | Diagnosis and correction |
 | --- | --- |
+| A TypeScript import assignment silently lost a dependency | The parser represents `import x = require("./dep")` as a separate syntax node. The [indexer](../server/src/analysis/indexer.ts) now follows its external module reference while ignoring namespace aliases. |
+| A lazy import stopped contributing an edge when options were added | Literal `import("./dep", {})` now records the same dependency as the single-argument form. The [MongoDB regression](../server/tests/integration/workspace.test.ts) combines both import forms with a path alias, reloads the report and checks the two-hop test recommendation. |
+| The library appeared empty after a committed write lost its response | The [browser regression](../tests/e2e/workspace.spec.ts) lets Express save the sample, then drops the response. Workspace lists now refresh on error without reissuing the write. The repository appears without a page reload. |
 | An empty PR page could hide later results | Public-head filtering removed every row. The regression checks that a full upstream page still offers the next page. |
 | A root-level test was missing in a live review | The filename classifier missed `test.js`. Added cases for root test scripts and TypeScript type tests. |
 | Two imports could exceed a hosted quota | A per-repository lock allowed concurrent writes to the same account. Hosted writes now serialize by owner. The regression also checks another owner can proceed. |
