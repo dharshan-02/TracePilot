@@ -10,10 +10,10 @@
 
 | Suite | Passed | What it verifies |
 | --- | ---: | --- |
-| [Unit](../server/tests/unit) | 38 | Indexing, alias resolution, impact, scoring and GitHub response handling |
+| [Unit](../server/tests/unit) | 39 | Indexing, alias resolution, impact, scoring and GitHub response handling |
 | [Integration](../server/tests/integration) | 9 | Express routes, MongoDB writes, ownership, auth and cleanup |
 | [Browser](../tests/e2e) | 24 | Eight workflows at 1440 × 900, 768 × 1024 and 360 × 800 |
-| **Total** | **71** | **Automated test cases** |
+| **Total** | **72** | **Automated test cases** |
 
 Lint, type checking, the production build, restart persistence and the independent graph check passed separately. At verification time `npm audit --omit=dev` reported no known production dependency vulnerabilities. See the [workflow](../.github/workflows/ci.yml) for checks run on each push and pull request.
 
@@ -73,6 +73,8 @@ After `npm run build`, run `node tests/verify-traversal.mjs`. This [standalone c
 
 | Problem | Diagnosis and correction |
 | --- | --- |
+| A TSX component was missing from a review or linked to compiled output | An explicit `.jsx` import could miss its `.tsx` source. [Parser tests](../server/tests/unit/engine.test.ts) cover competing source, emitted and directory paths. The [database test](../server/tests/integration/workspace.test.ts) verifies that alias evidence and test recommendations survive a reload. |
+| Pasting a repository URL with surrounding spaces failed validation | The branch picker trimmed the URL but the import form checked the raw value. Both now normalize it. [Browser tests](../tests/e2e/workspace.spec.ts) also check blank and equivalent revision names while retaining the original input for editing. |
 | A TypeScript import assignment silently lost a dependency | The parser represents `import x = require("./dep")` as a separate syntax node. The [indexer](../server/src/analysis/indexer.ts) now follows its external module reference while ignoring namespace aliases. |
 | A lazy import stopped contributing an edge when options were added | Literal `import("./dep", {})` now records the same dependency as the single-argument form. The [MongoDB regression](../server/tests/integration/workspace.test.ts) combines both import forms with a path alias, reloads the report and checks the two-hop test recommendation. |
 | The library appeared empty after a committed write lost its response | The [browser regression](../tests/e2e/workspace.spec.ts) lets Express save the sample, then drops the response. Workspace lists now refresh on error without reissuing the write. The repository appears without a page reload. |

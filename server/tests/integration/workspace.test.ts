@@ -171,21 +171,25 @@ test('import assignment and lazy import evidence survive indexing, analysis and 
         { path: 'tsconfig.json', content: '{"compilerOptions":{"paths":{"@lib/*":["./lib/*"]}}}' },
       ],
       files: [
-        { path: 'lib/dep.ts', content: 'export = ' + i },
-        { path: 'consumer.ts', content: 'import dep = require("@lib/dep"); export const id = dep' },
+        { path: 'lib/dep.tsx', content: 'export = ' + i },
+        {
+          path: 'consumer.ts',
+          content: 'import dep = require("@lib/dep.jsx"); export const id = dep',
+        },
         { path: 'test.ts', content: 'void import("./consumer", {})' },
       ],
     })),
   )
   const root = '/api/v1/repositories/' + repo._id
   const [base, head] = (await api.get(root + '/snapshots').expect(200)).body.data
-  assert.equal(head.parserVersion, 'ts-ast-v3')
+  assert.equal(head.parserVersion, 'ts-ast-v4')
   assert.equal(head.aliasCount, 1)
   const file = await api
     .get('/api/v1/snapshots/' + head._id + '/file')
     .query({ path: 'consumer.ts' })
     .expect(200)
   assert.equal(file.body.data.imports[0].evidence[0].kind, 'import equals via paths')
+  assert.equal(file.body.data.imports[0].evidence[0].specifier, '@lib/dep.jsx')
   assert.equal(file.body.data.importers[0].evidence[0].kind, 'dynamic import')
   const report = await api
     .post(root + '/analyses')

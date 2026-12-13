@@ -6,26 +6,38 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      mongo:
-        image: mongo:8.0
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
-          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run lint
+      - run: npm run lint -- --max-warnings=0
       - run: npm run typecheck
       - run: npm run test:unit
+      - name: Start isolated MongoDB for tests
+        run: |
+          docker run -d --name tracepilot-mongo -p 127.0.0.1:27017:27017 mongo:8.0 --auth
+          # Bootstrap the first user from inside the container, with a new password per job.
+          export TEST_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$TEST_PASSWORD"
+          timeout 60 bash -c 'until docker exec tracepilot-mongo mongosh --quiet --eval "db.adminCommand({ping:1})"; do sleep 2; done'
+          docker exec -e TEST_PASSWORD tracepilot-mongo mongosh admin --quiet --eval \
+            'db.createUser({user:"ci",pwd:process.env.TEST_PASSWORD,roles:["readWriteAnyDatabase","dbAdminAnyDatabase"]})'
+          echo "TEST_MONGODB_URI=mongodb://ci:$TEST_PASSWORD@127.0.0.1:27017/?authSource=admin" >> "$GITHUB_ENV"
       - run: npm run test:integration
       - run: npm run build
       - run: node tests/verify-runtime.mjs
+      - run: node tests/verify-traversal.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Collect database logs and remove test data
+        if: always()
+        run: |
+          if docker container inspect tracepilot-mongo >/dev/null 2>&1; then
+            docker logs tracepilot-mongo
+            docker rm -fv tracepilot-mongo
+          fi
