@@ -4,6 +4,7 @@
 
 <p align="center">
   <strong><a href="https://tracepilot-ks.vercel.app/">Open&nbsp;live&nbsp;demo</a></strong>
+  &nbsp; &nbsp; <a href="https://raw.githubusercontent.com/dharshan-02/TracePilot/main/docs/videos/tracepilot-demo.mp4">Demo&nbsp;video&nbsp;(1:36)</a>
   &nbsp; &nbsp; <a href="#run-locally">Run&nbsp;locally</a>
   &nbsp; &nbsp; <a href="#documentation">Documentation</a>
   &nbsp; &nbsp; <a href="docs/CODE0.md">Code0&nbsp;evidence</a>
@@ -30,6 +31,8 @@ TracePilot compares two revisions or a public GitHub pull request. It follows im
 | Which tests should I run? | A ranked list of existing tests with the import path or filename match behind each suggestion |
 
 ## Try a review
+
+[Download the silent walkthrough](https://raw.githubusercontent.com/dharshan-02/TracePilot/main/docs/videos/tracepilot-demo.mp4) (MP4, 47 MB). It shows branch selection, a guided review of the sample project, and the architecture and workflow diagrams.
 
 [Open TracePilot](https://tracepilot-ks.vercel.app/) and choose **Try the demo → Start guided review**. No account or GitHub connection is required.
 
