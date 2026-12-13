@@ -76,6 +76,19 @@ export function ImportButton({
     </>
   )
 }
+function repositorySlug(input: string) {
+  const slug = input
+    .trim()
+    .replace(/^https:\/\/github\.com\//, '')
+    .replace(/\/$/, '')
+    .replace(/\.git$/, '')
+  const parts = slug.split('/')
+  return parts.length === 2 &&
+    parts.every((part) => /^[a-zA-Z0-9][\w.-]{0,99}$/.test(part) && !part.includes('..'))
+    ? slug
+    : ''
+}
+
 function ImportForm({ close, initialPull }: { close: () => void; initialPull: boolean }) {
   const bounds = useRead<{ files: number; totalBytes: number }>('/import-limits')
   const nav = useNavigate(),
@@ -87,21 +100,24 @@ function ImportForm({ close, initialPull }: { close: () => void; initialPull: bo
     [baseRef, setBase] = useState(''),
     [targetRef, setTarget] = useState(''),
     [error, setError] = useState('')
+  const slug = repositorySlug(repository)
+  const refs = {
+    repository: repository.trim(),
+    baseRef: baseRef.trim(),
+    targetRef: targetRef.trim(),
+  }
   function choose(input: string) {
-    const slug = input
-      .replace(/^https:\/\/github\.com\//, '')
-      .replace(/\/$/, '')
-      .replace(/\.git$/, '')
-    if (!/^[\w-]+\/[\w.-]+$/.test(slug) || slug.includes('..')) {
+    const next = repositorySlug(input)
+    if (!next) {
       setError('Enter a GitHub owner/repository or canonical HTTPS URL.')
       return
     }
-    setSelected(slug)
-    if (repository !== input) {
+    setSelected(next)
+    if (slug.toLowerCase() !== next.toLowerCase()) {
       setBase('')
       setTarget('')
     }
-    setRepo(slug)
+    setRepo(next)
     setBrowse(false)
     setUrl('')
     setError('')
@@ -112,7 +128,7 @@ function ImportForm({ close, initialPull }: { close: () => void; initialPull: bo
       const repo = await api<Repository>(
         '/repositories/import',
         'POST',
-        pull ? { pullRequestUrl: url.trim() } : { repository, baseRef, targetRef },
+        pull ? { pullRequestUrl: url.trim() } : refs,
       )
       const root = '/repositories/' + repo._id
       if (!pull) return root
@@ -160,14 +176,15 @@ function ImportForm({ close, initialPull }: { close: () => void; initialPull: bo
             action.mutate(undefined)
             return
           }
-          if (
-            !/^(https:\/\/github\.com\/)?[\w-]+\/[\w.-]+\/?$/.test(repository) ||
-            repository.includes('..')
-          ) {
+          if (!slug) {
             setError('Enter a GitHub owner/repository or canonical HTTPS URL.')
             return
           }
-          if (baseRef === targetRef) {
+          if (!refs.baseRef || !refs.targetRef) {
+            setError('Enter both revisions.')
+            return
+          }
+          if (refs.baseRef === refs.targetRef) {
             setError('Choose two different revisions.')
             return
           }
@@ -268,7 +285,7 @@ function ImportForm({ close, initialPull }: { close: () => void; initialPull: bo
                     type="button"
                     className="picker-link"
                     disabled={!repository.trim()}
-                    onClick={() => choose(repository.trim())}
+                    onClick={() => choose(repository)}
                   >
                     Load branches
                   </button>

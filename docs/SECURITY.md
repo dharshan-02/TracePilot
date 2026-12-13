@@ -74,6 +74,8 @@ The [import and storage limits](LIMITATIONS.md#capacity) also bound file counts,
 
 Use a dedicated test MongoDB instance. Follow the [test instructions](TESTING.md#reproduction) from the repository root.
 
+The [GitHub Actions workflow](../.github/workflows/ci.yml) binds its disposable MongoDB container to loopback and generates a masked password for each job. Tests create and drop databases on that container. Keep Atlas credentials out of CI. The workflow pins actions to commit hashes and disables persisted checkout credentials. Review changes to the version-specific npm install script policy in [package.json](../package.json) alongside lockfile updates.
+
 | Check | Evidence |
 | --- | --- |
 | Cookie flags, origin rejection, session rotation, workspace isolation and OAuth state | [Hosted integration tests](../server/tests/integration/hosted.test.ts) |

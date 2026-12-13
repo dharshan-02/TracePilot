@@ -117,11 +117,11 @@ An arrow **A → B** in the explorer means A imports B. If B changes, TracePilot
 
 ## Testing
 
-**71 tests passed** in the [13 December 2026 verification](docs/TESTING.md).
+**72 tests passed** in the [13 December 2026 verification](docs/TESTING.md).
 
 | [Unit](server/tests/unit) | [Integration](server/tests/integration) | [Browser](tests/e2e) |
 | :---: | :---: | :---: |
-| **38** | **9** | **24** |
+| **39** | **9** | **24** |
 | Analysis and GitHub adapter | Express and real MongoDB | Desktop, tablet and mobile |
 
 A separate [graph check](tests/verify-traversal.mjs) compares traversal results against Floyd–Warshall for 3,584 small graph and change-set combinations. [Test commands and results](docs/TESTING.md) · [GitHub Actions](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml)

@@ -5,7 +5,30 @@ import { posix } from 'node:path'
 import { limits } from '../config.js'
 import { Problem } from '../lib/errors.js'
 export const extensions = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']
-export const parserVersion = 'ts-ast-v3'
+export const parserVersion = 'ts-ast-v4'
+const sourceExtensions = {
+  '.js': ['.ts', '.tsx', '.js', '.jsx'],
+  '.jsx': ['.tsx', '.ts', '.jsx', '.js'],
+}
+
+function resolvePath(base: string, typescript: boolean, paths: Set<string>) {
+  // TypeScript can name an emitted file in source. JavaScript prefers a literal runtime file.
+  if (!typescript && paths.has(base)) return base
+  const ext = posix.extname(base)
+  if (ext === '.js' || ext === '.jsx') {
+    const stem = base.slice(0, -ext.length)
+    for (const suffix of sourceExtensions[ext]) {
+      if (paths.has(stem + suffix)) return stem + suffix
+    }
+  } else if (paths.has(base)) return base
+  for (const suffix of extensions) {
+    if (paths.has(base + suffix)) return base + suffix
+  }
+  for (const suffix of extensions) {
+    const candidate = posix.join(base, 'index' + suffix)
+    if (paths.has(candidate)) return candidate
+  }
+}
 const excluded =
   /(^|\/)(?:node_modules|vendor|dist|build|coverage|\.git|\.next|\.env[^/]*|credentials?|secrets?|private[-_]key)(?:[./]|$)|(?:\.min|\.bundle|\.generated|\.d)\.[^.]+$/i
 export function configPath(path: string) {
@@ -84,6 +107,7 @@ export function indexFiles(sources: Source[], configs: Source[] = []) {
       .slice(0, 8)
       .map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' '))
     const bindings: string[] = []
+    const typescript = /\.tsx?$/.test(path)
     const resolveAlias = aliases.forFile(path)
     let unresolved = 0
     function capture(node: ts.Node, specifier: string, kind: string) {
@@ -93,14 +117,7 @@ export function indexFiles(sources: Source[], configs: Source[] = []) {
         : resolveAlias(specifier)
       let to: string | undefined
       for (const base of lookup.candidates) {
-        const candidates = [
-          base,
-          ...extensions.map((ext) => base + ext),
-          ...extensions.map((ext) => posix.join(base, 'index' + ext)),
-        ]
-        if (base.endsWith('.js'))
-          candidates.push(base.slice(0, -3) + '.ts', base.slice(0, -3) + '.tsx')
-        to = candidates.find((p) => paths.has(p))
+        to = resolvePath(base, typescript, paths)
         if (to) break
       }
       if (!relative && !to && !lookup.mapped) return

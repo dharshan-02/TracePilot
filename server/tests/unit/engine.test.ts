@@ -80,6 +80,30 @@ test('AST collects re-exports, side effects, TSX, index resolution, JS remapping
   assert.equal(i.files[0].unresolved, 1)
   assert.equal(i.files[0].parseErrors, 0)
 })
+test('TypeScript resolves emitted extensions to source before JavaScript or directory lookalikes', () => {
+  const snapshot = index({
+    'view.tsx': 'import "./card.jsx"; import "./card.js"; import "./panel.jsx"; import "./icon.js"',
+    'card.tsx': '',
+    'card.ts': '',
+    'card.js': '',
+    'card.jsx': '',
+    'panel.tsx': '',
+    'panel.jsx/index.ts': '',
+    'icon.jsx': '',
+    'runtime.js': 'import "./card.js"; import "./card.jsx"',
+  })
+  assert.deepEqual(
+    snapshot.edges.map(({ from, to }) => [from, to]),
+    [
+      ['view.tsx', 'card.tsx'],
+      ['view.tsx', 'card.ts'],
+      ['view.tsx', 'panel.tsx'],
+      ['view.tsx', 'icon.jsx'],
+      ['runtime.js', 'card.js'],
+      ['runtime.js', 'card.jsx'],
+    ],
+  )
+})
 test('TypeScript import assignments resolve external module references but skip namespace aliases', () => {
   const snapshot = index({
     'dep.ts': 'export = 42',
