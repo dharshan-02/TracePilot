@@ -131,6 +131,22 @@ test('import validation preserves input, keyboard dismisses dialog, failed read 
   await expect(page.getByText('Your library is empty')).toBeVisible()
 })
 
+test('library refreshes after an indexing response is lost following a real database write', async ({
+  page,
+}) => {
+  await page.goto('/repositories')
+  await expect(page.getByText('Your library is empty')).toBeVisible()
+  // Let Express commit the sample to MongoDB, then drop only the response to the browser.
+  await page.route('**/api/v1/repositories/demo', async (route) => {
+    const response = await route.fetch()
+    expect(response.status()).toBe(201)
+    await route.abort('connectionreset')
+  })
+  await page.getByRole('button', { name: 'Load demo', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('API could not be reached')
+  await expect(page.getByRole('link', { name: /tracepilot\/checkout-api/ })).toBeVisible()
+})
+
 test('price revision produces a distinct catalog report', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Load demo', exact: true }).click()
