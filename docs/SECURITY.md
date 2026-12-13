@@ -2,7 +2,7 @@
 
 # TracePilot security policy
 
-[Report a concern](#report-a-security-concern) · [Workspace access](#workspace-access) · [Data retention](#data-retention) · [Controls](#application-controls) · [Operators](#operator-checklist) · [Verification](#verify-the-controls)
+[Report a concern](#report-a-security-concern) · [Workspace access](#workspace-access) · [Database access](#database-access) · [Data retention](#data-retention) · [Controls](#application-controls) · [Operators](#operator-checklist) · [Verification](#verify-the-controls)
 
 ## Report a security concern
 
@@ -26,6 +26,24 @@ The [main branch](https://github.com/dharshan-02/TracePilot/tree/main) is the cu
 Keep local mode on loopback. Do not expose it through a tunnel, LAN binding or public proxy. Use [hosted mode](DEPLOYMENT.md) for public access.
 
 In hosted mode, the [session middleware](../server/src/auth/http.ts) checks the identity and expiry. The server derives the [workspace owner](../server/src/auth/scope.ts) from that identity. [Repository and report queries](../server/src/db/workspace.ts) filter by owner. Snapshot, file and graph reads also check the parent repository. A missing session returns `401`. A resource outside the current workspace returns `404`.
+
+## Database access
+
+TracePilot uses separate MongoDB Atlas users for local development and the hosted application. Each user has the `readWrite` role on one database and is restricted to the application cluster. Neither server uses an administrator account.
+
+| Environment | Database access | Where the credential belongs |
+| --- | --- | --- |
+| Local development with Atlas | Development database only, selected by the local connection string | `MONGODB_URI` in the ignored root `.env`, with restricted file permissions |
+| Hosted application | Hosted database only, selected by the [Express server](../server/src/server.ts) | `MONGODB_URI` in Render's private environment settings |
+| Automated tests | Disposable databases on an isolated MongoDB instance | Test-only settings, with a fresh password for each CI job |
+
+Atlas enforces these permissions. Changing the database name in a connection string does not grant access to another environment. When setting up a new deployment, configure both the database role and the cluster restriction in [Atlas](https://www.mongodb.com/docs/atlas/security-add-mongodb-users/).
+
+### Network access
+
+The [Atlas IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/) permits the backend's outbound ranges and a single approved development address. Keep unrestricted internet access disabled. [Render shares outbound ranges](https://render.com/docs/outbound-ip-addresses) across services in a region, so each connection still needs its own valid database credentials.
+
+Visitors connect to the hosted API through Vercel. Only the backend connects to Atlas on their behalf. Visitors never need database credentials or an IP access list entry.
 
 ## Data retention
 
@@ -64,13 +82,16 @@ The [import and storage limits](LIMITATIONS.md#capacity) also bound file counts,
 
 ## Operator checklist
 
-- Keep local secrets in the ignored root `.env`. Commit only [the example](../.env.example). Store hosted credentials in private backend settings. Never use client-visible `VITE_` variables for secrets.
-- Use a dedicated Atlas user with `readWrite` on `tracepilot_demo`. The [hosted server](../server/src/server.ts) explicitly selects this database. Restrict Atlas network access to required service egress ranges and authorized development addresses.
+- Commit only [the example](../.env.example). Keep real credentials out of client-visible `VITE_` variables, logs, screenshots and support requests. Check that [Git](../.gitignore) and [Vercel](../.vercelignore) exclude local secret files.
+- Reserve administrator credentials for maintenance. Rotate each application password independently, update only the affected environment and restart its API. Confirm the effective role and database before resuming normal use.
+- When a development address changes, verify the new address, replace the obsolete entry and check that the backend's outbound ranges remain intact. The access list applies to the entire Atlas project.
 - Set a generated `SESSION_SECRET` of at least 32 characters. Keep the GitHub OAuth secret separate from the optional public-read `GITHUB_TOKEN` used for imports.
 - Match `PUBLIC_APP_ORIGIN` to the production HTTPS origin and update the OAuth callback when [changing domains](DEPLOYMENT.md#changing-the-domain).
 - If a secret is exposed, [revoke or rotate it at the provider](https://docs.github.com/en/code-security/secret-scanning/working-with-secret-scanning-and-push-protection/remediating-a-leaked-secret), update affected backend settings and restart the service. Review access logs, verify the replacement and remove exposed material from shared artifacts. Changing the session signing secret invalidates current signed cookies.
 
 ## Verify the controls
+
+**Database access check · 13 December 2026.** After switching the local API to its dedicated account, we verified its effective role and tested create, read, update and delete operations in a temporary collection. A new report survived an API restart. Removing that report left the original saved report and dashboard unchanged. A separate [hosted check](../tests/verify-hosted.mjs) verified report storage, downloads, guest isolation and logout without changing production credentials.
 
 Use a dedicated test MongoDB instance. Follow the [test instructions](TESTING.md#reproduction) from the repository root.
 
