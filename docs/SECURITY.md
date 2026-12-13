@@ -1,43 +1,85 @@
-[← TracePilot](../README.md) · [All guides](../README.md#documentation) · [Deployment](DEPLOYMENT.md)
+[← TracePilot](../README.md) · [All guides](../README.md#documentation) · [Deployment](DEPLOYMENT.md) · [Test evidence](TESTING.md)
 
-# Security and operating boundary
+# TracePilot security policy
+
+[Report a concern](#report-a-security-concern) · [Workspace access](#workspace-access) · [Data retention](#data-retention) · [Controls](#application-controls) · [Operators](#operator-checklist) · [Verification](#verify-the-controls)
+
+## Report a security concern
 
 > [!IMPORTANT]
-> Keep local mode on loopback. Any local process with access to this workspace can read its data. Use [hosted mode](DEPLOYMENT.md) for public access.
+> Keep vulnerability details, source code, credentials, cookies, OAuth codes and database URLs out of public issues and pull requests.
 
-## Trust boundary
+Use **Report a vulnerability** on the [GitHub Security page](https://github.com/dharshan-02/TracePilot/security) if that option is available. Otherwise, [open a public issue requesting a private contact](https://github.com/dharshan-02/TracePilot/issues/new) with only the subject **Request for private security contact**. Wait for a private channel before sharing details. See [GitHub’s reporting guidance](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability).
 
-TracePilot trusts the local workstation user, the configured MongoDB server and the installed application. GitHub responses, source paths/text, HTTP bodies and browser origins are untrusted inputs.
+In the private report, include the commit or deployment, local or hosted mode, approximate time, expected and observed behavior, and potential impact. Include a redacted `X-Request-Id` if available. Use your own test workspace and synthetic data for reproduction. Stop if you encounter someone else’s data.
 
-| Surface | Control |
-|---|---|
-| Local API | Bind to 127.0.0.1, allowlist loopback Host names, require a custom header on every write and validate supplied browser origins. No cross-origin read permission. |
-| API input | Strict Zod objects, ObjectId and field length checks, escaped literal search, bounded pagination and 16 KiB JSON bodies |
-| Browser | Helmet response headers, same-origin scripts and network requests, local fonts, escaped React source/diff text, native dialog focus handling |
-| External fetching | Fixed HTTPS api.github.com origin, no redirects, canonical repository slug, encoded refs, immutable validated SHAs and public visibility check |
-| Resource use | Up to four blobs per batch, a 12-second request timeout, 90-second overall network deadline, bounded streamed JSON, file/byte/edge/diff/result limits, import and API rate limiting |
-| Credentials | Root ignored .env or process environment only. The frontend receives neither MongoDB URI nor GitHub token. Structured request logs contain method, status and correlation ID. |
-| Imported code | Read as UTF-8 text. Static parsing never installs packages, executes source/tests, loads tsconfig plugins or sends code to a model. |
-| GitHub OAuth | Random session-bound state, ten-minute expiry, PKCE S256 and a fixed callback. The server reads the numeric GitHub user ID and public login, then discards the OAuth response. No extra scopes requested. Email accounts are never linked automatically. |
-| GitHub catalog | Fixed API origin, no redirects, public visibility checks, limited response sizes, guest denial and explicit output projections. |
-| PR and aliases | Public repository and public head checks, pinned comparison SHAs, regular files only. Config parsing has no filesystem host, compiler plugins or package loading. |
-| Report export | Retrieve the report through the owner-scoped service. Use a generated filename, private no-store responses, format allowlist, rate limit and variable Markdown code fences around user-controlled text. |
-| Stored data | Local mode has one workspace. Hosted reads verify the session owner of the parent repository before returning snapshot data. Reports reference validated snapshot pairs. Source and history can be removed through the confirmed cascading-delete workflow. |
+The [main branch](https://github.com/dharshan-02/TracePilot/tree/main) is the current development target. Older snapshots preserve their original parser output. A software update does not rewrite stored reports.
 
-## Secrets and network access
+## Workspace access
 
-Use a dedicated database and least-privilege credentials. Keep Atlas network access restricted. Rotate credentials shared in messages and update the ignored local environment before restarting. The optional GitHub token should be scoped to public read access.
+| Mode | Access | Lifetime |
+| --- | --- | --- |
+| Local | One workspace on `127.0.0.1`. No login. Local programs can access the API. | Stored data persists across restarts. |
+| Hosted guest | Isolated checkout sample. GitHub discovery and import are disabled. | Two hours from session creation. Starting another demo creates a different workspace. |
+| Hosted account | Email/password or GitHub identity. Each identity owns a separate workspace. | Seven-day session. Signing out ends access to the session and keeps account history. |
 
-## Request limits
+Keep local mode on loopback. Do not expose it through a tunnel, LAN binding or public proxy. Use [hosted mode](DEPLOYMENT.md) for public access.
 
-The API allows 600 requests per minute per client, with up to eight import attempts per minute by default. The [hosted configuration](../render.yaml) lowers imports to three per minute. Limits reset with the local process. The GitHub adapter retries a transient server error once for a GET. An upstream 403/429 produces actionable feedback and a failed parent that can be retried. GitHub sets the applicable upstream quota.
+In hosted mode, the [session middleware](../server/src/auth/http.ts) checks the identity and expiry. The server derives the [workspace owner](../server/src/auth/scope.ts) from that identity. [Repository and report queries](../server/src/db/workspace.ts) filter by owner. Snapshot, file and graph reads also check the parent repository. A missing session returns `401`. A resource outside the current workspace returns `404`.
 
-## Retention and sharing
+## Data retention
 
-Local and account source text remains in MongoDB until repository deletion. Guest data expires after two hours and is removed asynchronously.
+| Data | Where it goes | Removal |
+| --- | --- | --- |
+| Imported source and configuration evidence | MongoDB stores eligible source text, paths, hashes, diagnostics and dependency evidence. | Deleting the repository removes its files, edges, snapshots and reports. Failed imports may retain partial data until retry or removal. |
+| Saved analysis | MongoDB stores revision identifiers, changes, impact paths, score factors and test recommendations. | Deleting a report keeps the indexed revisions. |
+| Guest workspace | MongoDB records carry an absolute expiration. | Access expires after two hours. [MongoDB TTL cleanup](https://www.mongodb.com/docs/manual/core/index-ttl/) runs asynchronously. Logging out ends the session without immediately erasing all records. |
+| Downloads | Markdown, PDF and JSON contain paths, revision details and findings. | Local copies remain after server deletion. Review their contents before sharing. |
 
-Downloaded reports contain file paths, reasons, revision identifiers and analysis evidence. Keep those files private. The report download excludes source text, passwords and session cookies. Import only public repositories you have permission to store and inspect. Their original licenses and notices continue to apply. The app does not redistribute imported source as fixtures. Direct database administrators and other programs running as the same local user are inside the trust boundary.
+Only import public code you have permission to store. Filename exclusions cannot detect every secret. Database administrators and users with direct database access are inside the trust boundary.
 
-## Deployment checks
+## Application controls
 
-Hosted mode adds Mongo-backed sessions, server-derived owner filters, exact origin checks and expiring demo workspaces. See [deployment](DEPLOYMENT.md) and [session handling](../server/src/auth/http.ts). Avoid tunneling this local API, binding Vite to the LAN, or configuring a public reverse proxy. Automated tests use separate randomly named database namespaces with guarded cleanup.
+- **Sign-in.** Email passwords use scrypt with random per-account salts and timing-safe comparison. Login rotates the session ID. MongoDB session keys are hashed. The `__Host-tracepilot` cookie uses `Secure`, `HttpOnly`, `SameSite=Lax` and path `/`. Logout destroys the session.
+- **GitHub OAuth.** [The callback](../server/src/auth/github.ts) checks a ten-minute session-bound state and uses PKCE S256. The server requests no additional scopes, reads the numeric GitHub ID and public login, and does not persist the provider token. Email and GitHub identities are never linked automatically.
+- **Requests.** [Express](../server/src/app.ts) requires the exact configured origin on hosted writes and `X-TracePilot-Client: workspace` on writes in both modes. Local requests have a loopback host allowlist and supplied origins are checked. Zod validates request fields, IDs and pagination. JSON bodies are limited to 16 KiB. Search input is treated literally.
+- **Browser and logs.** Hosted API responses use private, no-store caching. [Frontend headers](../vercel.json) and Helmet constrain browser resources. React renders source and diffs as text. The application’s request log records a request ID, HTTP method and status. Unexpected errors return a generic message.
+- **Imports.** The [GitHub adapter](../server/src/github/provider.ts) uses fixed GitHub API endpoints, refuses redirects, checks repository and PR head visibility, pins commits and reads bounded regular UTF-8 blobs. Requests time out after 12 seconds, with a 90-second overall import deadline and batches of up to four blobs. A failed GET with a server error can be retried once.
+- **Analysis and downloads.** [Static indexing](../server/src/analysis/indexer.ts) reads code as text. It does not install packages, execute imported code or tests, load project plugins or send source to AI services. [Server exports](../server/src/analysis/export.ts) use an owner-checked report, allowed formats and generated filenames. The browser serializes JSON from the saved report.
+
+### Request limits
+
+These are per-client limits in the current server process. Restarts reset the counters. GitHub applies its own quotas.
+
+| Scope | Default |
+| --- | ---: |
+| All API routes | 600 per minute |
+| Hosted authentication routes | 60 per minute |
+| Hosted session creation and OAuth routes | 20 per 15 minutes |
+| GitHub discovery | 40 per minute |
+| GitHub imports | 8 per minute locally, 3 on the hosted blueprint |
+| Markdown and PDF exports | 30 per minute |
+
+The [import and storage limits](LIMITATIONS.md#capacity) also bound file counts, source size, graph edges and report size. The application assumes one API process per database. In-memory write locks and rate limits are not coordinated across replicas.
+
+## Operator checklist
+
+- Keep local secrets in the ignored root `.env`. Commit only [the example](../.env.example). Store hosted credentials in private backend settings. Never use client-visible `VITE_` variables for secrets.
+- Use a dedicated Atlas user with `readWrite` on `tracepilot_demo`. The [hosted server](../server/src/server.ts) explicitly selects this database. Restrict Atlas network access to required service egress ranges and authorized development addresses.
+- Set a generated `SESSION_SECRET` of at least 32 characters. Keep the GitHub OAuth secret separate from the optional public-read `GITHUB_TOKEN` used for imports.
+- Match `PUBLIC_APP_ORIGIN` to the production HTTPS origin and update the OAuth callback when [changing domains](DEPLOYMENT.md#changing-the-domain).
+- If a secret is exposed, [revoke or rotate it at the provider](https://docs.github.com/en/code-security/secret-scanning/working-with-secret-scanning-and-push-protection/remediating-a-leaked-secret), update affected backend settings and restart the service. Review access logs, verify the replacement and remove exposed material from shared artifacts. Changing the session signing secret invalidates current signed cookies.
+
+## Verify the controls
+
+Use a dedicated test MongoDB instance. Follow the [test instructions](TESTING.md#reproduction) from the repository root.
+
+| Check | Evidence |
+| --- | --- |
+| Cookie flags, origin rejection, session rotation, workspace isolation and OAuth state | [Hosted integration tests](../server/tests/integration/hosted.test.ts) |
+| Input validation, import recovery, persisted results and deletion | [Workspace integration tests](../server/tests/integration/workspace.test.ts) |
+| Public visibility, redirects and response size limits | [GitHub adapter tests](../server/tests/unit/github.test.ts) |
+| Production dependencies | `npm audit --omit=dev` |
+| Optional hosted verification | [Two temporary guest sessions](../tests/verify-hosted.mjs) check the deployed site, cross-session isolation, downloads, logout and cleanup. This consumes live requests. |
+
+These checks exercise specific controls. Email verification, password recovery and shared team accounts are outside the current implementation. See [known limitations](LIMITATIONS.md).

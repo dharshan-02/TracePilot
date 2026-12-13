@@ -117,11 +117,11 @@ An arrow **A → B** in the explorer means A imports B. If B changes, TracePilot
 
 ## Testing
 
-**65 tests passed** in the [13 December 2026 verification](docs/TESTING.md).
+**71 tests passed** in the [13 December 2026 verification](docs/TESTING.md).
 
 | [Unit](server/tests/unit) | [Integration](server/tests/integration) | [Browser](tests/e2e) |
 | :---: | :---: | :---: |
-| **36** | **8** | **21** |
+| **38** | **9** | **24** |
 | Analysis and GitHub adapter | Express and real MongoDB | Desktop, tablet and mobile |
 
 A separate [graph check](tests/verify-traversal.mjs) compares traversal results against Floyd–Warshall for 3,584 small graph and change-set combinations. [Test commands and results](docs/TESTING.md) · [GitHub Actions](https://github.com/dharshan-02/TracePilot/actions/workflows/ci.yml)
@@ -133,7 +133,7 @@ A separate [graph check](tests/verify-traversal.mjs) compares traversal results 
 | Review a change | [User guide](docs/GUIDE.md) · [Supported inputs and limits](docs/LIMITATIONS.md) |
 | Understand the design | [Architecture and scoring](docs/ARCHITECTURE.md) · [Engineering decisions](docs/DECISIONS.md) |
 | Integrate with the API | [REST reference and working example](docs/API.md) |
-| Operate the application | [Deployment](docs/DEPLOYMENT.md) · [Security and retention](docs/SECURITY.md) |
+| Operate the application | [Deployment](docs/DEPLOYMENT.md) · [Security and retention](docs/SECURITY.md) · [Report a security concern](docs/SECURITY.md#report-a-security-concern) |
 | Verify the implementation | [Testing and debugging](docs/TESTING.md) · [Code0 screenshots](docs/CODE0.md) |
 
 ## AI development experience

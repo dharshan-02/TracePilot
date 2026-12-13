@@ -8,7 +8,7 @@
 
 ## Provider configuration
 
-1. **Atlas** · Create a dedicated application user with `readWrite` on the deployment database, such as `tracepilot_demo`. Allow the outbound ranges of your Render region. Keep local development and test databases separate.
+1. **Atlas** · Create a dedicated application user with `readWrite` on `tracepilot_demo`. The [hosted server](../server/src/server.ts) explicitly selects that database even if the connection URI names another one. Allow the outbound ranges of your Render region. Keep local development and test databases separate.
 2. **Render** · Deploy [render.yaml](../render.yaml) from the repository root. Set the backend environment below. The blueprint builds the server workspace, runs `npm start` and checks `/health`. Copy the HTTPS service URL.
 3. **Vercel** · Replace both Render destinations in [vercel.json](../vercel.json) with your service hostname before deploying a fork. Import the repository from the root. The configuration builds `client/dist` and handles API forwarding, security headers and deep links. The frontend needs no database or GitHub credentials.
 
